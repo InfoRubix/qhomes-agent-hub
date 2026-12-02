@@ -291,6 +291,12 @@ tr:last-child td{border-bottom:none}
 .gacc{display:flex;flex-direction:column;gap:6px}
 .gaccbtn{width:100%;display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px}
 .gaccbtn:hover{border-color:var(--navy);background:#f6f8fd}
+.rolechip{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:rgba(233,181,46,.12);border:1px solid rgba(233,181,46,.35)}
+.rolechip span{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#a9b7da}
+.rolechip b{color:#fff;font-weight:700}
+.cmstabs{display:none}
+@media (max-width:760px){.cmstabs{display:flex}}
+@media (max-width:760px){.rolechip{flex:none;padding:6px 10px}.rolechip span{display:none}}
 </style>
 </head>
 <body>
@@ -411,15 +417,13 @@ const NAV = [
 const TITLES = {dashboard:['Dashboard','Bangi branch · '+ME.team], academy:['Video Academy','New Agent Onboarding'], listings:['Listings & co-broke','All QHomes listings'], challenges:['Challenges','45-Day Challenge'], qhomeprop:['My QHomeProp page','What buyers see'], team:['My team','Leader view · '+ME.team], cms:['Admin CMS','QHomes HQ']};
 
 function shell(route, inner){
-  const nav = NAV.map(g=>`<div class="navgroup"><div class="navlabel">${g.group}</div>${g.items.map(([id,label,ic])=>{
-    const pill = id==='listings' ? `<span class="pill">${S.incoming.filter(r=>r.state==='requested').length||''}</span>` : id==='cms' ? `<span class="pill">${S.approvals.length||''}</span>`:'';
-    return `<a class="nav ${route===id?'on':''}" href="#${id}">${ICON[ic]}<span>${label}</span>${pill.includes('></span>')?'':pill}</a>`;}).join('')}</div>`).join('');
+  const nav = navHtml(route);
   return `<div class="app">
   <aside class="side">
     <div class="brand">${LOGO(40)}<div class="brand-name">QHomes Realty<small>AGENT HUB</small></div></div>
     ${nav}
-    <div class="me"><div class="avatar">${ME.initials}</div><div><b>${ME.name}</b><span>${ME.ren} · ${ME.branch}</span></div>
-      <a href="#login" class="btn ghost sm" style="margin-left:auto;color:#a9b7da;padding:4px" aria-label="Sign out"><span style="width:18px;height:18px;display:block">${ICON.out}</span></a></div>
+    <div class="me"><div class="avatar">${WHO().i}</div><div style="min-width:0"><b>${WHO().n}</b><span>${WHO().sub}</span></div>
+      <a href="#login" class="btn ghost sm" style="margin-left:auto;color:#a9b7da;padding:4px" aria-label="Sign out and switch role"><span style="width:18px;height:18px;display:block">${ICON.out}</span></a></div>
   </aside>
   <div class="main">
     <header class="top"><div><h1>${TITLES[route][0]}</h1><div class="sub">${TITLES[route][1]}</div></div><div class="spacer"></div><span class="demo">Demo data</span></header>
@@ -689,7 +693,7 @@ function vCms(){
   if(cmsTab==='attendance') body=cmsAttendance();
   if(cmsTab==='awards') body=cmsAwards();
   if(cmsTab==='approvals') body=`<div class="card"><div class="hd"><h3>Approvals</h3><span class="chip navy num">${S.approvals.length} waiting</span></div>${approvalsList()}</div>`;
-  return `<div class="tabs">${tabs.map(t=>`<button class="tab ${cmsTab===t[0]?'on':''}" data-cmstab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
+  return `<div class="tabs cmstabs">${tabs.map(t=>`<button class="tab ${cmsTab===t[0]?'on':''}" data-cmstab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
 function approvalsList(n){
   const a=n?S.approvals.slice(0,n):S.approvals;
@@ -734,7 +738,8 @@ function render(){
   const root=document.getElementById('root');
   if(r==='login'){ root.innerHTML=vLogin2(); bindLogin2(); return; }
   if(r==='suspended'){ root.innerHTML=vSuspended(); bindNew('suspended'); return; }
-  if(!VIEWS[r]) r='dashboard';
+  if(!VIEWS[r]) r=HOME[ROLE];
+  if(!allowed(r)){ location.replace('#'+HOME[ROLE]); return; }
   const oldSide=root.querySelector('.side'), prevLeft=oldSide?oldSide.scrollLeft:0;
   root.innerHTML=shell(r, VIEWS[r]());
   const side=root.querySelector('.side'), on=side&&side.querySelector('.nav.on');
@@ -966,7 +971,7 @@ function vSuspended(){
 const GSVG='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
 const ACCOUNTS=[
   {n:'Aina Rahman',e:'aina.rahman@gmail.com',role:'Agent · Team Nur',go:'#dashboard',i:'AR'},
-  {n:'Siti Aisyah',e:'siti.aisyah.qhomes@gmail.com',role:'Team leader · Team Jaya',go:'#team',i:'SA'},
+  {n:'Hakim Yusof',e:'hakim.yusof.qhomes@gmail.com',role:'Team leader · Team Nur',go:'#team',i:'HY'},
   {n:'QHomes HQ',e:'hq.qhomesrealty@gmail.com',role:'HQ admin',go:'#cms',i:'HQ'}
 ];
 function vLogin2(){
@@ -993,10 +998,41 @@ function bindLogin2(){
     <ul class="list-reset gacc">${ACCOUNTS.map((a,i)=>`<li><button class="gaccbtn" data-acc2="${i}"><span class="avatar" style="width:36px;height:36px;font-size:13px">${a.i}</span><span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-weight:600">${a.n}</b><span class="small muted">${a.e}</span></span><span class="chip ${i===0?'navy':i===1?'gold':'info'}">${a.role.split(' · ')[0]}</span></button></li>`).join('')}
       <li><button class="gaccbtn" id="gOther"><span class="avatar" style="width:36px;height:36px;font-size:16px;background:#eef2fb;color:var(--navy)">+</span><span style="flex:1;text-align:left"><b style="font-weight:600">Use another account</b></span></button></li></ul>
     <p class="small muted" style="margin:0">Demo: pick a role to see its screen.</p>`,()=>{
-      document.querySelectorAll('[data-acc2]').forEach(b=>b.onclick=()=>{const a=ACCOUNTS[+b.dataset.acc2]; closeModal(); toast('Signed in as '+a.n+' ('+a.role+')'); location.hash=a.go;});
+      document.querySelectorAll('[data-acc2]').forEach(b=>b.onclick=()=>{const a=ACCOUNTS[+b.dataset.acc2]; setRole(['agent','leader','hq'][+b.dataset.acc2]); closeModal(); toast('Signed in as '+a.n+' ('+a.role+')'); location.hash=a.go;});
       document.getElementById('gOther').onclick=()=>{modal.innerHTML=`<h3>This account isn't registered</h3><p style="margin:0"><b>someone@gmail.com</b> hasn't been invited to the QHomes Agent Hub.</p><p class="small muted" style="margin:0">Ask your team leader or QHomes HQ to invite this Gmail address, then try again.</p><div class="row"><button class="btn" id="gBack">Choose another account</button><button class="btn primary" data-close>OK</button></div>`; document.getElementById('gBack').onclick=()=>{closeModal(); document.getElementById('gSignIn').click();};};
     });
 }
+
+
+/* ---------- Roles: each role gets its own sidebar ---------- */
+let ROLE='agent';
+try{ ROLE=sessionStorage.getItem('qh_role')||'agent'; }catch(_){}
+function setRole(r){ ROLE=r; try{sessionStorage.setItem('qh_role',r);}catch(_){} if(r==='hq') cmsTab='overview'; }
+const HOME={agent:'dashboard',leader:'team',hq:'cms'};
+const ROLE_NAV={
+  agent:[{group:'My work',items:[['dashboard','Dashboard','home'],['academy','Video Academy','play'],['listings','Listings & co-broke','list'],['challenges','Challenges','qr'],['qhomeprop','My QHomeProp page','page']]},
+         {group:'Events & office',items:[['attendance','Events & attendance','pin'],['takwim','Takwim 2027','cal'],['rooms','Meeting rooms','door'],['requests','Card & baju','idcard']]}],
+  leader:[{group:'My team',items:[['team','Team overview','team']]},
+          {group:'Leader tools',items:[['takwim','Takwim 2027','cal'],['rooms','Meeting rooms','door']]}],
+  hq:[{group:'HQ admin',items:[['cms:overview','Overview','home'],['cms:agents','Agents','team'],['cms:academy','Academy','play'],['cms:challenges','Challenges','qr'],['cms:attendance','Attendance','pin'],['cms:qr','Venue QR','qr'],['cms:awards','Awards','idcard'],['cms:approvals','Approvals','list']]},
+      {group:'Calendar & rooms',items:[['takwim','Takwim 2027','cal'],['rooms','Meeting rooms','door']]}]
+};
+const ROLE_LABEL={agent:'Agent',leader:'Team leader',hq:'HQ admin'};
+function allowed(r){ if(r==='suspended') return ROLE==='hq'; return ROLE_NAV[ROLE].some(g=>g.items.some(it=>it[0]===r||(r==='cms'&&it[0].startsWith('cms:')))); }
+function WHO(){ return ROLE==='leader'?{i:'HY',n:'Hakim Yusof',sub:'Team leader · Team Nur'}:ROLE==='hq'?{i:'HQ',n:'QHomes HQ',sub:'HQ admin · All branches'}:{i:ME.initials,n:ME.name,sub:ME.ren+' · '+ME.branch}; }
+function navHtml(route){
+  const pend=S.subs.filter(s=>s.state==='pending').length;
+  const pillFor=id=>{let n=0;
+    if(id==='listings') n=S.incoming.filter(r=>r.state==='requested').length;
+    if(id==='cms:approvals') n=S.approvals.length;
+    if(id==='cms:challenges') n=pend;
+    if(id==='team') n=(X.card.status==='pending'?1:0)+X.cardOthers.length+[...X.baju,...X.bajuOthers].filter(b=>b.st===0).length;
+    return n?`<span class="pill">${n}</span>`:'';};
+  return `<div class="rolechip"><span>Signed in as</span><b>${ROLE_LABEL[ROLE]}</b></div>`+ROLE_NAV[ROLE].map(g=>`<div class="navgroup"><div class="navlabel">${g.group}</div>${g.items.map(([id,label,ic])=>{
+    const isCms=id.startsWith('cms:'), tab=isCms?id.slice(4):'', on=isCms?(route==='cms'&&cmsTab===tab):route===id;
+    return `<a class="nav ${on?'on':''}" href="#${isCms?'cms':id}" ${isCms?`data-cmsnav="${tab}"`:''}>${ICON[ic]}<span>${label}</span>${pillFor(id)}</a>`;}).join('')}</div>`).join('');
+}
+document.addEventListener('click',e=>{const a=e.target.closest('[data-cmsnav]'); if(!a) return; e.preventDefault(); cmsTab=a.dataset.cmsnav; if(location.hash!=='#cms') location.hash='#cms'; else {render(); window.scrollTo(0,0);}});
 
 /* ---------- views + bindings ---------- */
 const vTeamBase=vTeam, vDashBase=vDashboard;
