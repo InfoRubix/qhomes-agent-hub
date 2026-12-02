@@ -232,6 +232,58 @@ tr:last-child td{border-bottom:none}
   .login .l{padding:28px}
   .zhero,.zbody{padding:20px}
 }
+
+/* additional features */
+.side{overflow-y:auto}
+.tk{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.tk:last-child{border-bottom:none}
+.tkd{width:48px;flex:none;text-align:center;background:#eef2fb;border-radius:9px;padding:5px 0;line-height:1.1}
+.tkd b{display:block;font-family:var(--display);font-size:18px;color:var(--navy)}
+.tkd span{font-size:11px;color:var(--muted)}
+.rg-wrap{overflow-x:auto}
+.rg{display:grid;grid-template-columns:76px repeat(3,minmax(170px,1fr));grid-auto-rows:minmax(56px,auto);gap:6px;min-width:620px}
+.rg-h{padding:6px 8px;display:flex;flex-direction:column}
+.rg-t{font-size:12px;color:var(--muted);padding-top:8px}
+.slot{border-radius:9px;padding:8px 10px;font-size:13px;text-align:left}
+.slot.free{border:1px dashed #c4cce0;background:transparent;color:var(--muted)}
+.slot.free:hover{border-color:var(--navy);color:var(--navy);background:#eef2fb}
+.slot.taken{background:#e7ecf8;border-left:4px solid var(--navy);display:flex;flex-direction:column;gap:2px}
+.slot.taken span{color:var(--muted);font-size:12px}
+.slot.mine{background:var(--gold-soft);border-left-color:var(--gold)}
+.slot.hq{background:#eef0f4;border-left-color:#9aa4ba}
+.bcard{position:relative;aspect-ratio:1.75;border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:3px;overflow:hidden;width:100%;max-width:420px;box-shadow:0 10px 24px rgba(7,28,74,.14)}
+.tpl-navy{background:linear-gradient(140deg,var(--navy-deep),var(--navy));color:#fff}
+.tpl-gold{background:linear-gradient(140deg,#fbefcc,#e9b52e);color:var(--navy-deep)}
+.tpl-white{background:#fff;border:1px solid var(--line);color:var(--ink)}
+.bc-logo{height:36px;width:auto;margin-bottom:6px;align-self:flex-start}
+.bc-name{font-family:var(--display);font-weight:800;font-size:21px}
+.bc-role{font-size:12.5px;opacity:.85}
+.bc-tag{font-size:12.5px;margin-top:6px;max-width:68%;opacity:.95}
+.bc-foot{margin-top:auto;display:flex;flex-direction:column;font-size:12px;opacity:.9}
+.bc-qr{position:absolute;right:16px;bottom:16px;width:76px;height:76px;border-radius:6px;background:#fff;padding:3px}
+.tplpick{display:flex;gap:8px;flex-wrap:wrap}
+.tplpick label{display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:9px;padding:6px 10px;font-size:13px;cursor:pointer;font-weight:500}
+.tplpick label:has(input:checked){border-color:var(--navy);background:#eef2fb}
+.steps{display:flex;margin-top:10px}
+.step{flex:1;min-width:0;text-align:center;font-size:11.5px;color:var(--muted);position:relative;padding:22px 2px 0}
+.step::before{content:'';position:absolute;top:5px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:#d6dce9;z-index:1}
+.step::after{content:'';position:absolute;top:10px;left:50%;width:100%;height:2px;background:#d6dce9}
+.step:last-child::after{display:none}
+.step.done{color:var(--ink);font-weight:600}
+.step.done::before,.step.done::after{background:var(--good)}
+.sfprev{aspect-ratio:4/3;border-radius:12px;background:#f1f3f8;display:grid;place-items:center;overflow:hidden}
+.sfprev img{width:100%;height:100%;object-fit:cover}
+.poster{aspect-ratio:4/5;border-radius:14px;background:radial-gradient(120% 90% at 50% 0%,#1d4aa3,var(--navy) 50%,var(--navy-deep));color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:16px;text-align:center}
+.poster .pl{height:46px;width:auto}
+.poster .pk{color:var(--gold);font-family:var(--display);font-weight:800;letter-spacing:.08em;font-size:10.5px}
+.poster .pa{width:60px;height:60px;border-radius:50%;background:var(--gold);color:var(--navy-deep);display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:22px;border:3px solid rgba(255,255,255,.3)}
+.poster .pn{font-family:var(--display);font-weight:800;font-size:16px;line-height:1.15}
+.poster .pf{font-size:11.5px;color:#c9d4ee}
+.gbtn{justify-content:center;background:#fff;border:1px solid #c4cce0;color:#1f1f1f;padding:12px 16px}
+.susp{min-height:100%;display:grid;place-items:center;background:linear-gradient(150deg,var(--navy-deep),var(--navy));padding:24px}
+.susp>.card{max-width:460px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding:28px}
+.rulebox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.side{overflow-y:hidden}.rulebox{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -583,7 +635,7 @@ const statusChip = s => `<span class="chip ${{Active:'good',Onboarding:'warn',In
 let cmsTab='overview';
 function vCms(){
   const pendingSubs=S.subs.filter(s=>s.state==='pending').length;
-  const tabs=[['overview','Overview'],['agents','Agents'],['academy','Academy'],['challenges','Challenges'+(pendingSubs?` (${pendingSubs})`:'')],['qr','Venue QR'],['approvals','Approvals']];
+  const tabs=[['overview','Overview'],['agents','Agents'],['academy','Academy'],['challenges','Challenges'+(pendingSubs?` (${pendingSubs})`:'')],['attendance','Attendance'],['qr','Venue QR'],['awards','Awards'],['approvals','Approvals']];
   let body='';
   if(cmsTab==='overview') body=`<div class="grid g4">
       <div class="card tile"><div class="k">Active agents</div><div class="v num">126</div><div class="d muted">5 branches</div></div>
@@ -594,7 +646,7 @@ function vCms(){
     <div class="card"><div class="hd"><h3>Top QHomeProp pages this week</h3></div>
       ${[['Nabil Hakim',48],['Aina Rahman',37],['Siti Aisyah',31],['Hafiz Zainal',22]].map(r=>`<div style="margin:10px 0"><div style="display:flex;justify-content:space-between" class="small"><b>${r[0]}</b><span class="num">${r[1]} leads</span></div><div class="bar"><i style="width:${r[1]/48*100}%"></i></div></div>`).join('')}</div></div>`;
   if(cmsTab==='agents') body=`<div class="card"><div class="hd"><h3>Agents</h3><button class="btn gold" id="invite">+ Invite agent</button></div><div class="tablewrap"><table><thead><tr><th>Name</th><th>Branch</th><th>Team</th><th>Role</th><th>Academy</th><th>Status</th><th></th></tr></thead><tbody>
-    ${S.agents.map((a,k)=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td>${a[2]}</td><td class="small">${a[3]}</td><td style="min-width:120px"><div class="bar"><i style="width:${a[4]}%"></i></div></td><td>${statusChip(a[5])}</td><td style="white-space:nowrap"><button class="btn sm" data-sus="${k}">${a[5]==='Suspended'?'Reactivate':'Suspend'}</button> <button class="btn sm ghost" data-reset>Reset device</button></td></tr>`).join('')}
+    ${S.agents.map((a,k)=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td>${a[2]}</td><td class="small">${a[3]}</td><td style="min-width:120px"><div class="bar"><i style="width:${a[4]}%"></i></div></td><td>${statusChip(a[5])}</td><td style="white-space:nowrap"><button class="btn sm" data-sus="${k}">${a[5]==='Suspended'?'Reactivate':'Suspend'}</button>${a[5]==='Suspended'?' <a class="btn sm ghost" href="#suspended">Preview screen</a>':''} <button class="btn sm ghost" data-reset>Reset device</button></td></tr>`).join('')}
     </tbody></table></div></div>`;
   if(cmsTab==='academy') body=`<div class="card"><div class="hd"><h3>New Agent Onboarding · lesson order</h3><button class="btn gold" id="upload">+ Upload video</button></div>
     <p class="small muted" style="margin-top:0">Agents see these in this order. Each unlocks after the one above it is watched (and its quiz passed).</p>
@@ -627,6 +679,8 @@ function vCms(){
           ${c.status==='Ended'?`<button class="btn sm" data-chdup="${c.id}">Run again</button>`:''}</div>
       </article>`;}).join('')}</div>`;
   }
+  if(cmsTab==='attendance') body=cmsAttendance();
+  if(cmsTab==='awards') body=cmsAwards();
   if(cmsTab==='approvals') body=`<div class="card"><div class="hd"><h3>Approvals</h3><span class="chip navy num">${S.approvals.length} waiting</span></div>${approvalsList()}</div>`;
   return `<div class="tabs">${tabs.map(t=>`<button class="tab ${cmsTab===t[0]?'on':''}" data-cmstab="${t[0]}">${t[1]}</button>`).join('')}</div>${body}`;
 }
@@ -640,10 +694,8 @@ function vLogin(){
   return `<div class="login"><div class="l"><div><img src="${LOGO_FULL}" alt="QHomes Realty" style="height:132px;width:auto;display:block"><div class="brand-name" style="margin-top:12px"><small>AGENT HUB</small></div></div>
     <div><h2>Your Quality Home Begins Here</h2><p style="color:#c9d4ee;max-width:42ch">Training, listings, co-broke and challenges for every QHomes agent, in one place.</p></div>
     <div class="hash">#STRONGERTOGETHER · #SUCCESSTOGETHER</div></div>
-    <div class="r"><form id="loginForm"><h3 style="font-size:22px">Sign in</h3><p class="muted small" style="margin:0">Use the phone number HQ registered for you. We'll send a 6-digit code on WhatsApp.</p>
-      <label class="field" for="lPhone">Phone number<input id="lPhone" value="${ME.phone}" inputmode="tel"></label>
-      <div id="otpWrap" style="display:none"><div class="field">WhatsApp code<div class="otp">${[0,1,2,3,4,5].map(i=>`<input id="o${i}" maxlength="1" inputmode="numeric" aria-label="Digit ${i+1}">`).join('')}</div></div><p class="small muted">Demo: type any 6 digits.</p></div>
-      <button class="btn primary" type="submit" id="loginBtn" style="justify-content:center">Send code</button>
+    <div class="r"><form id="loginForm"><h3 style="font-size:22px">Sign in</h3><p class="muted small" style="margin:0">Use the Google account HQ registered for you.</p>
+      <button class="btn gbtn" type="submit" id="loginBtn"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
       <p class="small muted" style="margin:0">One device per account. Signing in here signs you out elsewhere.</p></form></div></div>`;
 }
 
@@ -674,6 +726,7 @@ function render(){
   let r=(location.hash||'#dashboard').slice(1);
   const root=document.getElementById('root');
   if(r==='login'){ root.innerHTML=vLogin(); bindLogin(); return; }
+  if(r==='suspended'){ root.innerHTML=vSuspended(); bindNew('suspended'); return; }
   if(!VIEWS[r]) r='dashboard';
   const oldSide=root.querySelector('.side'), prevLeft=oldSide?oldSide.scrollLeft:0;
   root.innerHTML=shell(r, VIEWS[r]());
@@ -684,9 +737,315 @@ function render(){
       const smooth=!matchMedia('(prefers-reduced-motion: reduce)').matches;
       requestAnimationFrame(()=>side.scrollTo({left:Math.max(0,target),behavior:smooth?'smooth':'auto'}));}
   }
-  bind(r);
+  bind(r); bindNew(r);
 }
 window.addEventListener('hashchange',()=>{render(); window.scrollTo(0,0);});
+/* ===================== Additional features (Dec 2026) ===================== */
+Object.assign(ICON,{
+  cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  door:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21h16M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><circle cx="14.5" cy="12" r="1" fill="currentColor"/></svg>',
+  idcard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M5.5 16.5c.8-1.6 2-2.3 3.5-2.3s2.7.7 3.5 2.3M14 10h4M14 13h3"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>'
+});
+NAV[0].items.splice(4,0,['attendance','Events & attendance','pin'],['takwim','Takwim 2027','cal'],['rooms','Meeting rooms','door'],['requests','Card & baju','idcard']);
+Object.assign(TITLES,{attendance:['Events & attendance','2026 record · '+ME.team],takwim:['Takwim 2027','QHomes and manager programs by quarter'],rooms:['Meeting rooms','Bangi branch'],requests:['Business card & baju','Requests to your manager']});
+
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const KCHIP={QHomes:'navy',Manager:'gold',Monday:'info',Friday:'warn'};
+const KNAME={QHomes:'QHomes Program',Manager:"Manager's Program",Monday:'Monday Circle',Friday:'Friday Gathering'};
+const TPL={navy:'Navy Classic',gold:'Gold Premium',white:'Clean White'};
+const BAJU_STEPS=['Submitted','Manager approved','Sent to Media','Printing','Ready to collect'];
+
+const X={
+  quarter:1, day:0, checked:{}, monthShown:false, awards:null,
+  programs:[
+    {d:'2027-01-04',t:'Kick-off 2027',k:'QHomes',v:'Bangi HQ'},{d:'2027-01-16',t:'Co-broke Masterclass',k:'QHomes',v:'Bangi HQ'},
+    {d:'2027-01-23',t:'Team Nur Listing Bootcamp',k:'Manager',v:'Bilik Mesyuarat A'},{d:'2027-02-20',t:'Q1 Roadshow, IOI Mall Puchong',k:'QHomes',v:'IOI Mall Puchong'},
+    {d:'2027-03-13',t:'Team Jaya Prospecting Day',k:'Manager',v:'Kajang'},{d:'2027-03-27',t:'Q1 Awards Night',k:'QHomes',v:'Bangi HQ'},
+    {d:'2027-04-17',t:'Leadership Workshop',k:'QHomes',v:'Bangi HQ'},{d:'2027-05-08',t:'Team Bistari Open House',k:'Manager',v:'Shah Alam'},
+    {d:'2027-06-12',t:'Mid-year Kick-off',k:'QHomes',v:'Bangi HQ'},{d:'2027-07-10',t:'Sales Retreat',k:'QHomes',v:'Port Dickson'},
+    {d:'2027-08-28',t:'Merdeka Roadshow',k:'QHomes',v:'Mid Valley'},{d:'2027-09-18',t:'Team Nur Viewing Day',k:'Manager',v:'Seri Kembangan'},
+    {d:'2027-10-16',t:'Property Expo',k:'QHomes',v:'MITEC'},{d:'2027-11-13',t:'Manager Summit',k:'QHomes',v:'Bangi HQ'},
+    {d:'2027-12-11',t:'Year-end Awards Night',k:'QHomes',v:'Bangi HQ'}
+  ],
+  history:[
+    {d:'2026-11-30',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Venue QR'},
+    {d:'2026-11-26',t:'Team Nur Year-end Planning',k:'Manager',st:'Present',how:'Leader scan'},
+    {d:'2026-11-23',t:'Monday Full Time Circle',k:'Monday',st:'Absent'},
+    {d:'2026-11-16',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Selfie'},
+    {d:'2026-11-14',t:'Q4 Roadshow, Mid Valley',k:'QHomes',st:'Absent'},
+    {d:'2026-11-09',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Venue QR'},
+    {d:'2026-11-02',t:'Monday Full Time Circle',k:'Monday',st:'Absent'},
+    {d:'2026-10-26',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Venue QR'},
+    {d:'2026-10-22',t:'Team Nur Closing Clinic',k:'Manager',st:'Present',how:'Leader scan'},
+    {d:'2026-10-19',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Venue QR'},
+    {d:'2026-10-12',t:'Monday Full Time Circle',k:'Monday',st:'Absent'},
+    {d:'2026-10-05',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Venue QR'},
+    {d:'2026-09-28',t:'Monday Full Time Circle',k:'Monday',st:'Absent'},
+    {d:'2026-09-24',t:'Team Nur Listing Day',k:'Manager',st:'Absent'},
+    {d:'2026-09-21',t:'Monday Full Time Circle',k:'Monday',st:'Present',how:'Venue QR'},
+    {d:'2026-09-14',t:'Monday Full Time Circle',k:'Monday',st:'Absent'},
+    {d:'2026-08-22',t:'Merdeka Roadshow',k:'QHomes',st:'Present',how:'Venue QR'},
+    {d:'2026-08-13',t:'Team Nur Viewing Day',k:'Manager',st:'Present',how:'Leader scan'},
+    {d:'2026-07-09',t:'Team Nur Co-broke Session',k:'Manager',st:'Present',how:'Leader scan'},
+    {d:'2026-06-13',t:'Mid-year Kick-off',k:'QHomes',st:'Present',how:'Venue QR'}
+  ],
+  next:[
+    {t:'Monday Full Time Circle',d:'Mon 7 Dec',time:'9:30 am',v:'Bangi office',k:'Monday'},
+    {t:'Co-broke Masterclass',d:'Sat 12 Dec',time:'10:00 am',v:'Bangi HQ',k:'QHomes'},
+    {t:'Team Nur Year-end Review',d:'Thu 17 Dec',time:'3:00 pm',v:'Bilik Mesyuarat A',k:'Manager'}
+  ],
+  rooms:[{id:'A',n:'Bilik Mesyuarat A',cap:8},{id:'B',n:'Bilik Mesyuarat B',cap:4},{id:'P',n:'Discussion Pod',cap:2}],
+  bookings:[
+    {day:0,room:'A',h:10,len:2,who:'Siti Aisyah',why:'Team Jaya weekly'},
+    {day:0,room:'B',h:14,len:1,who:'Nabil Hakim',why:'Client meeting'},
+    {day:0,room:'P',h:9,len:1,who:'Hafiz Zainal',why:'Call with owner'},
+    {day:0,room:'A',h:16,len:1,who:'Aina Rahman',why:'Buyer meeting, Seri Putra',mine:true},
+    {day:1,room:'A',h:9,len:3,who:'HQ',why:'Blocked: Masterclass prep',hq:true},
+    {day:1,room:'B',h:11,len:1,who:'Nur Izzati',why:'SPA briefing'}
+  ],
+  card:{status:'draft',tpl:'navy',name:ME.name,ren:ME.ren,phone:ME.phone,email:'aina.rahman@gmail.com',tag:'Helping families find their home in Bangi and Kajang, from viewing to keys.'},
+  cardOthers:[{who:'Nabil Hakim',tpl:'gold'}],
+  baju:[],
+  bajuOthers:[{id:1,who:'Nur Izzati',size:'M',name:'IZZATI',qty:1,st:0}],
+  atRisk:[['Danial Iskandar','Missed 2 Monday circles in a row'],['Amirul Hadi','1 of 10 QHomes programs so far, needs 2 more by 31 Dec'],['Aina Rahman','Monday circle at 58%, under the 60% rule']]
+};
+
+/* ---------- Takwim ---------- */
+function vTakwim(){
+  const q=X.quarter, months=[0,1,2].map(i=>(q-1)*3+i);
+  const cols=months.map(m=>{
+    const ev=X.programs.filter(p=>+p.d.slice(5,7)-1===m).sort((a,b)=>a.d<b.d?-1:1);
+    return `<div class="card"><div class="hd"><h3>${MONTHS[m]} 2027</h3><span class="chip navy num">${ev.length}</span></div>
+    <ul class="list-reset">${ev.map(p=>`<li class="tk"><div class="tkd num"><b>${+p.d.slice(8)}</b><span>${DOW[new Date(p.d+'T00:00:00').getDay()]}</span></div><div style="flex:1;min-width:0"><b style="font-weight:600">${esc(p.t)}</b><div class="small muted">${esc(p.v)}</div></div><span class="chip ${KCHIP[p.k]}">${KNAME[p.k]}</span></li>`).join('')||'<li class="small muted">No programs yet.</li>'}</ul></div>`;}).join('');
+  return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="tabs" style="flex:1;min-width:0">${[1,2,3,4].map(i=>`<button class="tab ${i===q?'on':''}" data-q="${i}">Q${i} · ${['Jan–Mar','Apr–Jun','Jul–Sep','Oct–Dec'][i-1]}</button>`).join('')}</div>
+    <button class="btn" id="tkPrint">Save Q${q} as PDF</button><button class="btn gold" id="tkAdd">+ Add program</button></div>
+    <div class="card" style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:14px 18px"><b>Every week</b><span><span class="chip info">Monday</span> Full Time Circle · 9:30 am · branch office</span><span><span class="chip warn">Friday</span> Part Time Gathering · 8:30 pm · run by each manager</span></div>
+    <div class="grid g3">${cols}</div>
+    <p class="small muted" style="margin:0">QHomes Programs are set by HQ. Manager's Programs are added by each manager and show only to their team.</p>`;
+}
+
+/* ---------- Events & attendance (agent) ---------- */
+function vAttendance(){
+  const h=X.history, mon=h.filter(x=>x.k==='Monday').slice(0,12), monP=mon.filter(x=>x.st==='Present').length, pct=Math.round(monP/mon.length*100);
+  const qh=h.filter(x=>x.k==='QHomes'&&x.st==='Present').length, mg=h.filter(x=>x.k==='Manager'), mgP=mg.filter(x=>x.st==='Present').length;
+  const tile=(k,v,sub,st)=>`<div class="card tile"><div class="k">${k}</div><div class="v num">${v}</div><div class="d"><span class="chip ${st[0]}">${st[1]}</span> <span class="muted">${sub}</span></div></div>`;
+  return `<div class="grid g3">
+    ${tile('Monday Full Time Circle',pct+'%',`last ${mon.length} weeks · rule 60%`, pct>=60?['good','On track']:['bad','Below 60%'])}
+    ${tile('QHomes Programs 2026',qh+' of 10','minimum 3 a year', qh>=3?['good','Met']:['warn',(3-qh)+' more needed'])}
+    ${tile("Manager's Programs 2026",mgP+' of '+mg.length,'attended', mgP/mg.length>=.6?['good','Good']:['warn','Low'])}
+  </div>
+  <div class="split"><div class="card"><div class="hd"><h3>Upcoming check-ins</h3></div>
+    <ul class="list-reset">${X.next.map((e,i)=>`<li class="task"><span class="tname"><b style="font-weight:600">${e.t}</b><div class="small muted">${e.d} · ${e.time} · ${e.v}</div></span><span class="chip ${KCHIP[e.k]}">${e.k==='Monday'?'Weekly':KNAME[e.k]}</span>${X.checked[i]?`<span class="chip good">Checked in · ${X.checked[i]}</span>`:`<button class="btn sm primary" data-ckqr="${i}">Scan QR</button><button class="btn sm" data-cksf="${i}">Selfie</button>`}</li>`).join('')}</ul>
+    <p class="small muted" style="margin:10px 0 0">No QR screen at the venue? Check in with a selfie. It saves the time and your location, and your manager checks anything outside the venue.</p></div>
+    <div class="card"><div class="hd"><h3>Recent attendance</h3></div><ul class="list-reset">${h.slice(0,7).map(x=>`<li class="task"><span class="tname">${x.t}<div class="small muted">${fmtD(x.d)}${x.how?' · '+x.how:''}</div></span><span class="chip ${x.st==='Present'?'good':'bad'}">${x.st}</span></li>`).join('')}</ul></div></div>
+  <p class="small muted" style="margin:0">Attendance rules shown are drafts, to be confirmed by QHomes.</p>`;
+}
+
+/* ---------- Meeting rooms ---------- */
+function vRooms(){
+  const hrs=[9,10,11,12,13,14,15,16,17], bk=X.bookings.filter(b=>b.day===X.day);
+  const lbl=h=>`${h>12?h-12:h}:00 ${h>=12?'pm':'am'}`;
+  let cells='<div class="rg-h" style="grid-column:1;grid-row:1"></div>'+X.rooms.map((r,ci)=>`<div class="rg-h" style="grid-column:${ci+2};grid-row:1"><b>${r.n}</b><span class="small muted">${r.cap} people</span></div>`).join('');
+  hrs.forEach((h,hi)=>{
+    cells+=`<div class="rg-t num" style="grid-column:1;grid-row:${hi+2}">${lbl(h)}</div>`;
+    X.rooms.forEach((r,ci)=>{
+      const b=bk.find(b=>b.room===r.id&&h>=b.h&&h<b.h+b.len); if(b&&b.h!==h) return;
+      const pos=`grid-column:${ci+2};grid-row:${hi+2}${b?' / span '+Math.min(b.len,18-b.h):''}`;
+      cells+=b?`<div class="slot taken ${b.mine?'mine':''} ${b.hq?'hq':''}" style="${pos}"><b>${esc(b.who)}</b><span>${esc(b.why)}</span><span class="num">${lbl(b.h)} to ${lbl(b.h+b.len)}</span></div>`
+              :`<button class="slot free" style="${pos}" data-book="${r.id}|${h}" aria-label="Book ${r.n} at ${lbl(h)}">+ Book</button>`;
+    });
+  });
+  const mine=X.bookings.filter(b=>b.mine);
+  return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div class="tabs" style="flex:1;min-width:0">${['Today','Tomorrow'].map((d,i)=>`<button class="tab ${X.day===i?'on':''}" data-day="${i}">${d}</button>`).join('')}</div>
+    <span class="small muted">Tap a free slot to book. Bookings nobody checks in to are released after 15 minutes.</span></div>
+  <div class="split"><div class="card rg-wrap"><div class="rg">${cells}</div></div>
+    <div class="card"><div class="hd"><h3>My bookings</h3></div><ul class="list-reset">${mine.map(b=>{const i=X.bookings.indexOf(b), r=X.rooms.find(r=>r.id===b.room);
+      return `<li class="task"><span class="tname"><b style="font-weight:600">${r.n}</b><div class="small muted">${b.day?'Tomorrow':'Today'} · ${lbl(b.h)} to ${lbl(b.h+b.len)} · ${esc(b.why)}</div></span>${b.in?'<span class="chip good">Checked in</span>':`<button class="btn sm primary" data-bkin="${i}">Check in</button>`}<button class="btn sm ghost" data-bkx="${i}">Cancel</button></li>`;}).join('')||'<li class="small muted">No bookings yet.</li>'}</ul></div></div>`;
+}
+
+/* ---------- Business card & baju ---------- */
+function cardPreview(d,qr){
+  return `<div class="bcard tpl-${d.tpl}"><img src="${LOGO_MARK}" alt="" class="bc-logo"><div class="bc-name">${esc(d.name)}</div><div class="bc-role">Real Estate Negotiator · ${esc(d.ren)}</div><div class="bc-tag">${esc(d.tag)}</div><div class="bc-foot"><span>${esc(d.phone)}</span><span>${esc(d.email)}</span><span>qhomeprop.my/${ME.slug}</span></div>${qr?'<canvas class="bc-qr" id="bcQr" width="96" height="96" aria-label="QR code to save contact"></canvas>':''}</div>`;
+}
+function vRequests(){
+  const c=X.card;
+  let cardBody;
+  if(c.status==='draft') cardBody=`<div style="display:grid;gap:12px">
+    <div class="grid g2" style="gap:12px"><label class="field" for="bcName">Name on card<input id="bcName" value="${esc(c.name)}"></label><label class="field" for="bcRen">REN number<input id="bcRen" value="${esc(c.ren)}"></label></div>
+    <div class="grid g2" style="gap:12px"><label class="field" for="bcPhone">Phone<input id="bcPhone" value="${esc(c.phone)}" inputmode="tel"></label><label class="field" for="bcEmail">Email<input id="bcEmail" value="${esc(c.email)}" inputmode="email"></label></div>
+    <label class="field" for="bcTag">Short tagline<input id="bcTag" maxlength="90" value="${esc(c.tag)}"></label>
+    <div class="field">Template<div class="tplpick">${Object.keys(TPL).map(k=>`<label><input type="radio" name="bcTpl" value="${k}" ${k===c.tpl?'checked':''}> ${TPL[k]}</label>`).join('')}</div></div>
+    <div id="bcPrev">${cardPreview(c)}</div>
+    <div><button class="btn primary" id="bcSend">Submit to my manager</button></div></div>`;
+  else if(c.status==='pending') cardBody=`<div style="display:grid;gap:12px">${cardPreview(c)}<div><span class="chip warn">Waiting for your manager</span></div><p class="small muted" style="margin:0">Demo: approve it from My team, then come back here.</p><div><button class="btn sm" id="bcEdit">Edit details</button></div></div>`;
+  else cardBody=`<div style="display:grid;gap:12px">${cardPreview(c,true)}<div><span class="chip good">Approved · your digital card is live</span></div>
+    <div class="small">Card link: <b>qhomeprop.my/${ME.slug}/card</b></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm primary" data-bc="save">Save contact</button><button class="btn sm wa" data-bc="wa">Share on WhatsApp</button><button class="btn sm" data-bc="pdf">Print-ready PDF</button></div></div>`;
+  const orders=X.baju.map(b=>`<li style="padding:12px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b style="font-weight:600">QHomes Official Jersey 2027</b><span class="small muted">Size ${b.size} · “${esc(b.name)}” · ${b.qty} pc</span></div>
+    <div class="steps">${BAJU_STEPS.map((s,i)=>`<div class="step ${i<=b.st?'done':''}">${s}</div>`).join('')}</div></li>`).join('');
+  return `<div class="split"><div class="card"><div class="hd"><h3>Digital business card</h3><span class="chip navy">Manager approves</span></div>${cardBody}</div>
+    <div class="card"><div class="hd"><h3>Agent baju</h3><span class="chip gold">Printed by Media team</span></div>
+      <form id="bjForm" style="display:grid;gap:12px">
+        <div class="field">Design<div class="small" style="font-weight:400">QHomes Official Jersey 2027, navy and gold</div></div>
+        <div class="grid g2" style="gap:12px"><label class="field" for="bjSize">Size<select id="bjSize">${['XS','S','M','L','XL','2XL','3XL'].map(s=>`<option ${s==='M'?'selected':''}>${s}</option>`).join('')}</select></label>
+        <label class="field" for="bjQty">Quantity<select id="bjQty">${[1,2,3,4,5].map(n=>`<option>${n}</option>`).join('')}</select></label></div>
+        <label class="field" for="bjName">Name on the back<input id="bjName" maxlength="12" value="AINA"></label>
+        <div><button class="btn primary" type="submit">Send order to my manager</button></div></form>
+      <ul class="list-reset" style="margin-top:8px">${orders||'<li class="small muted" style="padding-top:10px">No orders yet.</li>'}</ul></div></div>`;
+}
+
+/* ---------- Leader additions ---------- */
+function teamExtra(){
+  const myPend=X.card.status==='pending';
+  const cards=[...(myPend?[{who:ME.name,tpl:X.card.tpl,mine:true}]:[]),...X.cardOthers];
+  const bj=[...X.baju.map(b=>({...b,who:ME.name,ref:b})),...X.bajuOthers.map(b=>({...b,ref:b}))];
+  const waiting=cards.length+bj.filter(b=>b.st===0).length;
+  return `<div class="split"><div class="card"><div class="hd"><h3>At risk this week</h3><span class="chip bad num">${X.atRisk.length} agents</span></div>
+      <ul class="list-reset">${X.atRisk.map((a,i)=>`<li class="task"><span class="tname"><b style="font-weight:600">${a[0]}</b><div class="small muted">${a[1]}</div></span><button class="btn sm" data-nudge="${i}">Send reminder</button></li>`).join('')}</ul>
+      <p class="small muted" style="margin:10px 0 0">Flagged every Monday from the attendance rules. Reminders go in the app and by email.</p></div>
+    <div class="card"><div class="hd"><h3>Friday Part Time Gathering</h3><span class="chip warn">Fri 4 Dec · 8:30 pm</span></div>
+      <p class="small muted" style="margin-top:0">Run by you, for your part-time agents.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn primary" id="ptQr">Show gathering QR</button><button class="btn" id="ptTake">Take attendance</button></div></div></div>
+  <div class="card"><div class="hd"><h3>Requests to approve</h3><span class="chip ${waiting?'warn':'good'} num">${waiting} waiting</span></div><ul class="list-reset">
+    ${cards.map((c,i)=>`<li class="task appr"><span class="chip navy">Business card</span><span class="tname"><b style="font-weight:600">${c.who}</b><div class="small muted">Template: ${TPL[c.tpl]}</div></span><button class="btn sm primary" data-cardok="${i}">Approve</button></li>`).join('')}
+    ${bj.filter(b=>b.st===0).map(b=>`<li class="task appr"><span class="chip gold">Baju</span><span class="tname"><b style="font-weight:600">${b.who}</b><div class="small muted">Size ${b.size} · “${esc(b.name)}” · ${b.qty} pc</div></span><button class="btn sm primary" data-bajuok="${b.id}">Approve</button></li>`).join('')}
+    ${waiting?'':'<li class="small muted">Nothing waiting.</li>'}</ul>
+    ${bj.some(b=>b.st===1)?`<div style="margin-top:12px"><button class="btn gold" id="toMedia">Send ${bj.filter(b=>b.st===1).length} approved baju to Media team</button></div>`:''}</div>`;
+}
+
+/* ---------- Admin CMS: attendance + awards ---------- */
+function cmsAttendance(){
+  const teams=[['Team Nur',9,64,22,3],['Team Jaya',12,71,18,1],['Team Bistari',8,52,12,4]];
+  return `<div class="card"><div class="hd"><h3>Attendance rules</h3><span class="chip warn">Draft, to confirm with QHomes</span></div>
+    <div class="rulebox">
+      <label class="field" for="ruleTurn">Program turnout (% of group's current members)<input id="ruleTurn" type="number" value="15"></label>
+      <label class="field" for="ruleMin">Minimum QHomes Programs a year (out of 10)<input id="ruleMin" type="number" value="3"></label>
+      <label class="field" for="ruleMon">Monday circle attendance (%)<input id="ruleMon" type="number" value="60"></label>
+    </div><div style="margin-top:12px"><button class="btn primary" id="ruleSave">Save rules</button></div></div>
+  <div class="card"><div class="hd"><h3>Teams this quarter</h3></div><div class="tablewrap"><table><thead><tr><th>Team</th><th>Members</th><th>Monday circle</th><th>Last program turnout</th><th>At risk</th></tr></thead><tbody>
+    ${teams.map(t=>`<tr><td><b>${t[0]}</b></td><td class="num">${t[1]}</td><td><span class="chip ${t[2]>=60?'good':'bad'} num">${t[2]}%</span></td><td><span class="chip ${t[3]>=15?'good':'bad'} num">${t[3]}%</span></td><td class="num">${t[4]}</td></tr>`).join('')}
+  </tbody></table></div><p class="small muted" style="margin:10px 0 0">Green meets the rule, red is below it. Managers see their own team's at-risk list every Monday.</p></div>`;
+}
+const AWARD_SAMPLE={subsale:[['Nabil Hakim','Team Nur','RM4.20 mil','18 deals'],['Siti Aisyah','Team Jaya','RM3.85 mil','16 deals'],['Aina Rahman','Team Nur','RM3.10 mil','13 deals']],
+  project:[['Faizal Omar','Team Jaya','RM6.40 mil','22 units'],['Hafiz Zainal','Team Bistari','RM5.10 mil','19 units'],['Nur Izzati','Team Nur','RM3.70 mil','14 units']]};
+function poster(cat,r,place){return `<div class="poster"><img class="pl" src="${LOGO_MARK}" alt=""><div class="pk">${place} · TOP ${cat.toUpperCase()} AGENT 2026</div><div class="pa">${r[0].split(' ').map(w=>w[0]).join('').slice(0,2)}</div><div class="pn">${r[0]}</div><div class="pf">${r[1]} · ${r[2]} · ${r[3]}</div><div class="pf" style="color:var(--gold);font-weight:600">#STRONGERTOGETHER</div></div>`;}
+function cmsAwards(){
+  if(!X.awards) return `<div class="card"><div class="hd"><h3>Yearly awards 2026</h3></div>
+    <p class="muted" style="margin-top:0">Upload the year's sales figures. Agents are ranked in two categories, subsale and project, and QHomes-branded posters are made for the winners.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end"><label class="field" for="awFile">Sales file (Excel or CSV)<input type="file" id="awFile" accept=".csv,.xlsx,.xls"></label><button class="btn primary" id="awSample">Use sample 2026 figures</button></div>
+    <label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-top:12px"><input type="checkbox" id="awElig" checked> Only agents who met the yearly attendance minimum</label></div>`;
+  const tbl=(cat,rows)=>`<div class="card"><div class="hd"><h3>${cat==='subsale'?'Subsale':'Project'}</h3></div><div class="tablewrap"><table><thead><tr><th>#</th><th>Agent</th><th>Sales</th><th>Volume</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="num">${i+1}</td><td><b>${r[0]}</b><div class="small muted">${r[1]}</div></td><td class="num">${r[2]}</td><td class="num">${r[3]}</td></tr>`).join('')}</tbody></table></div>
+    <div class="grid g3" style="margin-top:12px;gap:10px">${rows.map((r,i)=>poster(cat,r,['1ST','2ND','3RD'][i])).join('')}</div>
+    <div style="margin-top:10px"><button class="btn sm" data-awdl="${cat}">Download ${cat} posters</button></div></div>`;
+  return `<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><span class="small muted">Ranked from ${X.awards}.</span><button class="btn sm ghost" id="awReset">Upload a different file</button></div>
+    <div class="grid g2">${tbl('subsale',AWARD_SAMPLE.subsale)}${tbl('project',AWARD_SAMPLE.project)}</div>`;
+}
+
+/* ---------- Suspended screen ---------- */
+function vSuspended(){
+  return `<div class="susp"><div class="card"><img src="${LOGO_MARK}" alt="QHomes Realty" style="height:64px;width:auto">
+    <h2 style="font-size:22px">Your account is suspended</h2>
+    <p class="muted" style="margin:0">Amirul Hadi · REN 27719<br>Suspended by HQ on 28 November 2026</p>
+    <div class="card" style="background:#f7f8fb;padding:14px;width:100%;text-align:left"><div class="small muted">Reason</div><b style="font-weight:600">Attendance below the minimum for 3 months in a row</b></div>
+    <p class="small muted" style="margin:0">Listings, challenges and your QHomeProp page are paused. Talk to your leader to get back on track.</p>
+    <button class="btn wa" id="susWa" style="width:100%;justify-content:center">WhatsApp my leader</button>
+    <a class="small" href="#cms">← Back to Admin CMS (demo)</a></div></div>`;
+}
+
+/* ---------- views + bindings ---------- */
+const vTeamBase=vTeam, vDashBase=vDashboard;
+Object.assign(VIEWS,{takwim:vTakwim,attendance:vAttendance,rooms:vRooms,requests:vRequests,
+  team:()=>vTeamBase()+teamExtra(),
+  dashboard:()=>vDashBase()+`<div class="card" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:14px 18px"><span class="chip info">Demo</span><span class="small" style="flex:1">The month-end sales reminder pops up from the 28th of each month.</span><button class="btn sm" id="mPrev">Preview the reminder</button></div>`});
+
+function monthPopup(){
+  const m=MONTHS[new Date().getMonth()];
+  openModal(`<h3>Month-end reminder</h3><p style="margin:0">It's the end of ${m}. Please submit this month's sales to HQ before the month ends.</p><p class="small muted" style="margin:0">This is only a reminder. Sales aren't entered in the Agent Hub. It shows again on your next visit until the month ends.</p><div class="row"><button class="btn" data-close>Remind me later</button><button class="btn primary" id="mDone">I've submitted</button></div>`,()=>{document.getElementById('mDone').onclick=()=>{closeModal(); toast('Thanks. See you next month.');};});
+}
+function camModal(title,onOk){
+  openModal(`<h3>${title}</h3><div class="cam"><div class="frame"><div class="scan"></div></div></div><p class="small muted" style="margin:0">Point your camera at the QR on the screen.</p><div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="camOk">Simulate a scan (demo)</button></div>`,()=>{document.getElementById('camOk').onclick=()=>{closeModal(); onOk();};});
+}
+function bindNew(r){
+  const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+  const nowT=()=>{const d=new Date(); return d.toLocaleTimeString('en-MY',{hour:'numeric',minute:'2-digit'});};
+  if(r==='dashboard'){
+    $('#mPrev')&&($('#mPrev').onclick=monthPopup);
+    if(new Date().getDate()>=28 && !X.monthShown){X.monthShown=true; monthPopup();}
+  }
+  if(r==='takwim'){
+    $$('[data-q]').forEach(b=>b.onclick=()=>{X.quarter=+b.dataset.q; render();});
+    $('#tkPrint').onclick=()=>toast(`Q${X.quarter} saved as PDF (in the real system).`);
+    $('#tkAdd').onclick=()=>openModal(`<h3>Add program</h3><label class="field" for="pT">Program name<input id="pT" placeholder="e.g. Team Nur Viewing Day"></label>
+      <div class="grid g2"><label class="field" for="pD">Date<input id="pD" type="date" value="2027-02-06" min="2027-01-01" max="2027-12-31"></label><label class="field" for="pK">Type<select id="pK"><option value="QHomes">QHomes Program (HQ)</option><option value="Manager">Manager's Program</option></select></label></div>
+      <label class="field" for="pV">Venue<input id="pV" placeholder="e.g. Bangi HQ"></label><p class="small" id="pErr" style="margin:0;color:var(--bad)"></p>
+      <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="pOk">Add to Takwim</button></div>`,()=>{
+        $('#pOk').onclick=()=>{const t=$('#pT').value.trim(), d=$('#pD').value;
+          if(!t){$('#pErr').textContent='Give the program a name.'; return;}
+          if(!/^2027-/.test(d)){$('#pErr').textContent='Pick a date in 2027.'; return;}
+          X.programs.push({d,t,k:$('#pK').value,v:$('#pV').value.trim()||'Venue to be confirmed'}); X.quarter=Math.floor((+d.slice(5,7)-1)/3)+1; closeModal(); toast(t+' added. Agents can see it now.'); render();};});
+  }
+  if(r==='attendance'){
+    $$('[data-ckqr]').forEach(b=>b.onclick=()=>{const i=+b.dataset.ckqr; camModal('Scan venue QR',()=>{X.checked[i]='QR '+nowT(); toast('Checked in: '+X.next[i].t); render();});});
+    $$('[data-cksf]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cksf, e=X.next[i];
+      openModal(`<h3>Selfie check-in</h3><p class="muted small" style="margin:0">${e.t} · ${e.d} · ${e.v}</p>
+        <label class="field" for="sfFile">Take a selfie<input type="file" id="sfFile" accept="image/*" capture="user"></label>
+        <div id="sfPrev" class="sfprev"><span class="muted small">Your photo shows here</span></div>
+        <div class="small"><span class="chip good">Location</span> Inside the venue area (about 40 m) · <span class="num">${nowT()}</span></div>
+        <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="sfOk">Check in</button></div>`,()=>{
+          let got=false;
+          $('#sfFile').onchange=ev=>{const f=ev.target.files[0]; if(!f) return; got=true; const rd=new FileReader(); rd.onload=()=>{$('#sfPrev').innerHTML=`<img src="${rd.result}" alt="Your selfie">`;}; rd.readAsDataURL(f);};
+          $('#sfOk').onclick=()=>{if(!got){toast('Take a selfie first.'); return;} X.checked[i]='Selfie '+nowT(); closeModal(); toast('Checked in with a selfie.'); render();};});});
+  }
+  if(r==='rooms'){
+    $$('[data-day]').forEach(b=>b.onclick=()=>{X.day=+b.dataset.day; render();});
+    $$('[data-book]').forEach(b=>b.onclick=()=>{const [room,h0]=b.dataset.book.split('|'), h=+h0, rm=X.rooms.find(r=>r.id===room);
+      openModal(`<h3>Book ${rm.n}</h3><p class="muted small" style="margin:0">${X.day?'Tomorrow':'Today'} · from ${h>12?h-12:h}:00 ${h>=12?'pm':'am'} · up to ${rm.cap} people</p>
+        <label class="field" for="bkLen">How long<select id="bkLen"><option value="1">1 hour</option><option value="2">2 hours</option><option value="3">3 hours</option></select></label>
+        <label class="field" for="bkWhy">Purpose<input id="bkWhy" placeholder="e.g. Client meeting, Taman Seri Putra"></label><p class="small" id="bkErr" style="margin:0;color:var(--bad)"></p>
+        <div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="bkOk">Book room</button></div>`,()=>{
+          $('#bkOk').onclick=()=>{const len=+$('#bkLen').value, why=$('#bkWhy').value.trim();
+            if(!why){$('#bkErr').textContent='Add a purpose, so others know what the room is for.'; return;}
+            if(h+len>18){$('#bkErr').textContent='Rooms close at 6 pm. Pick a shorter booking.'; return;}
+            const clash=X.bookings.some(o=>o.day===X.day&&o.room===room&&h<o.h+o.len&&o.h<h+len);
+            if(clash){$('#bkErr').textContent='That time overlaps another booking. Pick a shorter booking or another slot.'; return;}
+            X.bookings.push({day:X.day,room,h,len,who:ME.name,why,mine:true}); closeModal(); toast(rm.n+' booked.'); render();};});});
+    $$('[data-bkin]').forEach(b=>b.onclick=()=>{X.bookings[+b.dataset.bkin].in=true; toast('Checked in. The room is held for you.'); render();});
+    $$('[data-bkx]').forEach(b=>b.onclick=()=>{X.bookings.splice(+b.dataset.bkx,1); toast('Booking cancelled. The slot is free again.'); render();});
+  }
+  if(r==='requests'){
+    const c=X.card;
+    if(c.status==='draft'){
+      const upd=()=>{c.name=$('#bcName').value; c.ren=$('#bcRen').value; c.phone=$('#bcPhone').value; c.email=$('#bcEmail').value; c.tag=$('#bcTag').value; c.tpl=(document.querySelector('input[name=bcTpl]:checked')||{}).value||c.tpl; $('#bcPrev').innerHTML=cardPreview(c);};
+      ['#bcName','#bcRen','#bcPhone','#bcEmail','#bcTag'].forEach(s=>$(s).oninput=upd); $$('input[name=bcTpl]').forEach(x=>x.onchange=upd);
+      $('#bcSend').onclick=()=>{upd(); if(!c.name.trim()||!c.phone.trim()){toast('Add your name and phone first.'); return;} c.status='pending'; toast('Sent to your manager for approval.'); render();};
+    }
+    $('#bcEdit')&&($('#bcEdit').onclick=()=>{c.status='draft'; render();});
+    if(c.status==='approved'){ const cv=$('#bcQr'); cv&&drawQR(cv,4417);
+      $$('[data-bc]').forEach(b=>b.onclick=()=>toast({save:'Saves your contact to the phone (in the real system).',wa:'Opens WhatsApp with your card link.',pdf:'Print-ready PDF for the printer (in the real system).'}[b.dataset.bc]));}
+    $('#bjForm').onsubmit=e=>{e.preventDefault(); const name=$('#bjName').value.trim().toUpperCase(); if(!name){toast('Add the name for the back.'); return;}
+      X.baju.push({id:Date.now(),size:$('#bjSize').value,qty:+$('#bjQty').value,name,st:0}); toast('Order sent to your manager.'); render();};
+  }
+  if(r==='team'){
+    $$('[data-nudge]').forEach(b=>b.onclick=()=>{b.replaceWith(Object.assign(document.createElement('span'),{className:'chip good',textContent:'Reminder sent'})); toast('Reminder sent in the app and by email.');});
+    $('#ptQr').onclick=()=>openModal(`<h3>Friday Part Time Gathering</h3><p class="muted small" style="margin:0">Show this on screen. Part-time agents scan it to check in.</p><div style="text-align:center"><div class="qrbox"><canvas id="ptCv" width="220" height="220" aria-label="Gathering QR code"></canvas></div></div><div class="row"><button class="btn primary" data-close>Done</button></div>`,()=>drawQR(document.getElementById('ptCv'),2026));
+    $('#ptTake').onclick=()=>openModal(`<h3>Take attendance</h3><p class="muted small" style="margin:0">Friday Part Time Gathering · 4 Dec</p>${['Danial Iskandar','Haziqah Mohd','Farah Nadia','Imran Shah','Syafiq Rahman'].map((n,i)=>`<label style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" ${i%2?'':'checked'}> ${n}</label>`).join('')}<div class="row"><button class="btn" data-close>Cancel</button><button class="btn primary" id="ptSave">Save attendance</button></div>`,()=>{$('#ptSave').onclick=()=>{const n=document.querySelectorAll('.modal input:checked').length; closeModal(); toast(n+' of 5 part-time agents marked present.');};});
+    $$('[data-cardok]').forEach(b=>b.onclick=()=>{const i=+b.dataset.cardok, myPend=X.card.status==='pending';
+      if(myPend&&i===0){X.card.status='approved'; toast('Approved. Aina\'s digital card is live.');} else {const o=X.cardOthers.splice(i-(myPend?1:0),1)[0]; toast('Approved. '+o.who.split(' ')[0]+'\'s digital card is live.');} render();});
+    $$('[data-bajuok]').forEach(b=>b.onclick=()=>{const id=+b.dataset.bajuok, o=[...X.baju,...X.bajuOthers].find(x=>x.id===id); o.st=1; toast('Baju order approved.'); render();});
+    $('#toMedia')&&($('#toMedia').onclick=()=>{[...X.baju,...X.bajuOthers].forEach(o=>{if(o.st===1)o.st=2;}); toast('Sent to the Media team for printing.'); render();});
+  }
+  if(r==='cms'){
+    $('#ruleSave')&&($('#ruleSave').onclick=()=>toast('Attendance rules saved. Dashboards update from next Monday.'));
+    $('#awSample')&&($('#awSample').onclick=()=>{X.awards='sample 2026 figures'; render();});
+    $('#awFile')&&($('#awFile').onchange=e=>{const f=e.target.files[0]; if(f){X.awards=f.name+' (demo shows sample rankings)'; render();}});
+    $('#awReset')&&($('#awReset').onclick=()=>{X.awards=null; render();});
+    $$('[data-awdl]').forEach(b=>b.onclick=()=>toast('Posters saved as images, ready for Facebook and Instagram (in the real system).'));
+  }
+  if(r==='suspended'){ $('#susWa').onclick=()=>toast('Opens WhatsApp to the leader with a message filled in.'); }
+}
+
 
 /* ---------- Interactions ---------- */
 function bind(r){
@@ -819,12 +1178,7 @@ function openBuilder(c){
 function splitControl(){return `<div class="field">Your share of the commission<div style="display:flex;align-items:center;gap:12px"><input type="range" id="split" min="30" max="70" step="5" value="50" style="flex:1"><b class="num" id="splitVal" style="min-width:90px;text-align:right">50 / 50</b></div><span class="small muted">You / listing agent. Must add up to 100%.</span></div>`;}
 function bindSplit(){const s=document.getElementById('split'),v=document.getElementById('splitVal'); s.oninput=()=>v.textContent=s.value+' / '+(100-s.value);}
 function bindLogin(){
-  const f=document.getElementById('loginForm'); let step=0;
-  const otp=[...document.querySelectorAll('.otp input')];
-  otp.forEach((o,i)=>o.oninput=()=>{o.value=o.value.replace(/\D/g,''); if(o.value&&otp[i+1]) otp[i+1].focus();});
-  f.onsubmit=e=>{e.preventDefault();
-    if(step===0){step=1; document.getElementById('otpWrap').style.display='block'; document.getElementById('loginBtn').textContent='Sign in'; otp[0].focus(); toast('Code sent on WhatsApp to '+document.getElementById('lPhone').value);}
-    else { if(otp.some(o=>!o.value)){toast('Enter all 6 digits.'); return;} location.hash='#dashboard'; }};
+  document.getElementById('loginForm').onsubmit=e=>{e.preventDefault(); toast('Signed in with Google as aina.rahman@gmail.com'); location.hash='#dashboard';};
 }
 render();
 </script>
