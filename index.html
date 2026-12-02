@@ -284,6 +284,13 @@ tr:last-child td{border-bottom:none}
 .susp>.card{max-width:460px;width:100%;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center;padding:28px}
 .rulebox{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.side{overflow-y:hidden}.rulebox{grid-template-columns:minmax(0,1fr)}}
+.lgbox{width:100%;max-width:380px;display:flex;flex-direction:column;gap:16px}
+.lgrule{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:12px}
+.lgrule::before,.lgrule::after{content:'';flex:1;height:1px;background:var(--line)}
+.lglist li{display:flex;gap:10px;align-items:center;padding:5px 0}
+.gacc{display:flex;flex-direction:column;gap:6px}
+.gaccbtn{width:100%;display:flex;gap:12px;align-items:center;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px}
+.gaccbtn:hover{border-color:var(--navy);background:#f6f8fd}
 </style>
 </head>
 <body>
@@ -723,9 +730,9 @@ const VIEWS={dashboard:vDashboard,academy:vAcademy,listings:vListings,challenges
 let qrTimer;
 function render(){
   clearInterval(qrTimer);
-  let r=(location.hash||'#dashboard').slice(1);
+  let r=(location.hash||'#login').slice(1);
   const root=document.getElementById('root');
-  if(r==='login'){ root.innerHTML=vLogin(); bindLogin(); return; }
+  if(r==='login'){ root.innerHTML=vLogin2(); bindLogin2(); return; }
   if(r==='suspended'){ root.innerHTML=vSuspended(); bindNew('suspended'); return; }
   if(!VIEWS[r]) r='dashboard';
   const oldSide=root.querySelector('.side'), prevLeft=oldSide?oldSide.scrollLeft:0;
@@ -952,6 +959,43 @@ function vSuspended(){
     <p class="small muted" style="margin:0">Listings, challenges and your QHomeProp page are paused. Talk to your leader to get back on track.</p>
     <button class="btn wa" id="susWa" style="width:100%;justify-content:center">WhatsApp my leader</button>
     <a class="small" href="#cms">← Back to Admin CMS (demo)</a></div></div>`;
+}
+
+
+/* ---------- Login mockup (Google sign-in) ---------- */
+const GSVG='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+const ACCOUNTS=[
+  {n:'Aina Rahman',e:'aina.rahman@gmail.com',role:'Agent · Team Nur',go:'#dashboard',i:'AR'},
+  {n:'Siti Aisyah',e:'siti.aisyah.qhomes@gmail.com',role:'Team leader · Team Jaya',go:'#team',i:'SA'},
+  {n:'QHomes HQ',e:'hq.qhomesrealty@gmail.com',role:'HQ admin',go:'#cms',i:'HQ'}
+];
+function vLogin2(){
+  return `<div class="login"><div class="l"><div><img src="${LOGO_FULL}" alt="QHomes Realty" style="height:132px;width:auto;display:block"><div class="brand-name" style="margin-top:12px"><small>AGENT HUB</small></div></div>
+    <div><h2>Your Quality Home Begins Here</h2><p style="color:#c9d4ee;max-width:44ch">Training, listings, co-broke, challenges, events and attendance for every QHomes agent, in one place.</p></div>
+    <div class="hash">#STRONGERTOGETHER · #SUCCESSTOGETHER</div></div>
+    <div class="r"><div class="lgbox">
+      <img src="${LOGO_MARK}" alt="" style="height:48px;width:auto;align-self:flex-start">
+      <div><h3 style="font-size:24px">Welcome back</h3><p class="muted small" style="margin:6px 0 0">Sign in with the Google account QHomes HQ registered for you.</p></div>
+      <button class="btn gbtn" id="gSignIn" style="width:100%">${GSVG} Continue with Google</button>
+      <div class="lgrule"><span>How it works</span></div>
+      <ul class="list-reset small lglist">
+        <li><span class="chip navy">1</span> HQ invites you with your Gmail address</li>
+        <li><span class="chip navy">2</span> Tap Continue with Google, no password to remember</li>
+        <li><span class="chip navy">3</span> You land on your own screen: agent, leader or HQ</li>
+      </ul>
+      <p class="small muted" style="margin:0">One device per account. Signing in here signs you out on your other device.</p>
+      <p class="small muted" style="margin:0">New agent, not invited yet? WhatsApp your team leader or QHomes HQ.</p>
+    </div></div></div>`;
+}
+function bindLogin2(){
+  document.getElementById('gSignIn').onclick=()=>openModal(`<div style="display:flex;align-items:center;gap:10px">${GSVG}<span class="small muted">Sign in with Google</span></div>
+    <h3>Choose an account</h3><p class="small muted" style="margin:0">to continue to <b>QHomes Agent Hub</b></p>
+    <ul class="list-reset gacc">${ACCOUNTS.map((a,i)=>`<li><button class="gaccbtn" data-acc2="${i}"><span class="avatar" style="width:36px;height:36px;font-size:13px">${a.i}</span><span style="flex:1;min-width:0;text-align:left"><b style="display:block;font-weight:600">${a.n}</b><span class="small muted">${a.e}</span></span><span class="chip ${i===0?'navy':i===1?'gold':'info'}">${a.role.split(' · ')[0]}</span></button></li>`).join('')}
+      <li><button class="gaccbtn" id="gOther"><span class="avatar" style="width:36px;height:36px;font-size:16px;background:#eef2fb;color:var(--navy)">+</span><span style="flex:1;text-align:left"><b style="font-weight:600">Use another account</b></span></button></li></ul>
+    <p class="small muted" style="margin:0">Demo: pick a role to see its screen.</p>`,()=>{
+      document.querySelectorAll('[data-acc2]').forEach(b=>b.onclick=()=>{const a=ACCOUNTS[+b.dataset.acc2]; closeModal(); toast('Signed in as '+a.n+' ('+a.role+')'); location.hash=a.go;});
+      document.getElementById('gOther').onclick=()=>{modal.innerHTML=`<h3>This account isn't registered</h3><p style="margin:0"><b>someone@gmail.com</b> hasn't been invited to the QHomes Agent Hub.</p><p class="small muted" style="margin:0">Ask your team leader or QHomes HQ to invite this Gmail address, then try again.</p><div class="row"><button class="btn" id="gBack">Choose another account</button><button class="btn primary" data-close>OK</button></div>`; document.getElementById('gBack').onclick=()=>{closeModal(); document.getElementById('gSignIn').click();};};
+    });
 }
 
 /* ---------- views + bindings ---------- */
