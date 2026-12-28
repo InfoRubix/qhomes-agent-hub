@@ -9,9 +9,6 @@ service cloud.firestore {
     function myProfile() { return /databases/$(database)/documents/users/$(myEmail()); }
     function registered() { return signedIn() && exists(myProfile()); }
     function isHQ() { return registered() && get(myProfile()).data.role == 'hq'; }
-    // TEMPORARY: the "Test accounts" buttons sign in anonymously. Remove demo() before go-live,
-    // otherwise anyone who opens the site can read and change the data.
-    function demo() { return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
 
     // users/{gmail address}: { name, role: 'agent' | 'leader' | 'hq' }
     // Only HQ can invite people or change roles.
@@ -20,9 +17,43 @@ service cloud.firestore {
       allow write: if isHQ();
     }
 
-    // app/state: the shared app data. Any invited person can read and save it.
-    match /app/state {
-      allow read, write: if registered() || demo();
+    // app/live: the REAL data. Only people HQ has added (a users document) can read and save it.
+    match /app/live {
+      allow read, write: if registered();
+    }
+
+    // public/{agent-slug}: each agent's QHomeProp page. Anyone with the link can view it
+    // (name, REN, phone, bio and active listings only; owner details are never put here).
+    // Only invited people can change it.
+    match /public/{slug} {
+      allow read: if true;
+      allow write: if registered();
+
+      // Buyers' enquiries from the public page. Anyone can send one (small, fixed fields);
+      // only invited people can read them. The agent's app turns them into leads, then deletes them.
+      match /enq/{id} {
+        allow create: if request.resource.data.keys().hasOnly(['k','n','p','l','m','at'])
+                      && request.resource.data.k in ['form', 'wa']
+                      && request.resource.data.get('n', '').size() <= 80
+                      && request.resource.data.get('p', '').size() <= 30
+                      && request.resource.data.get('l', '').size() <= 200
+                      && request.resource.data.get('m', '').size() <= 800;
+        allow read, delete: if registered();
+      }
+    }
+
+    // files/{id}: photos and small files (challenge proof, selfie check-ins), shrunk by the app.
+    // Only invited people can upload or view them.
+    match /files/{id} {
+      allow read, create, delete: if registered();
+    }
+    // photos/{id}: listing photos and agent profile photos. Anyone can view them (they show on
+    // the public QHomeProp pages); only invited people can upload or remove them.
+    match /photos/{id} {
+      allow read: if true;
+      allow create: if registered() && request.resource.data.keys().hasOnly(['d','by','at'])
+                    && request.resource.data.d is string;
+      allow delete: if registered();
     }
   }
 }
