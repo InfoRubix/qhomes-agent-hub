@@ -1,6 +1,7 @@
 'use client';
 // New listing / edit listing, with photos and the Malaysian listing details.
 import { useEffect, useState } from 'react';
+import { COB_SHARES } from '@/lib/cobroke';
 import Modal from '../Modal';
 import Photo from '../Photo';
 import { savePhoto } from '@/lib/photos';
@@ -11,7 +12,7 @@ import {
 const digits = (v) => +String(v || '').replace(/[^\d]/g, '');
 const EMPTY = {
   title: '', area: '', type: 'Terrace', rent: false, price: '', beds: '', baths: '', sqft: '', land: '', tenure: '', furn: '',
-  ttl: '', bumi: '', occ: '', facing: '', mfee: '', cpark: '', floor: '', desc: '', cob: false, ph: [], cat: 'Sell', grade: '',
+  ttl: '', bumi: '', occ: '', facing: '', mfee: '', cpark: '', floor: '', desc: '', cob: false, cobShare: 50, ph: [], cat: 'Sell', grade: '',
 };
 
 function Sel({ id, label, opts, value, onChange }) {
@@ -93,7 +94,7 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
     const d = {
       title: t, area, type: f.type, rent: !!f.rent, price: p, beds: noRooms ? 0 : digits(f.beds), baths: noRooms ? 0 : digits(f.baths),
       sqft: sq, land: digits(f.land), tenure: f.tenure, furn: f.furn, mfee: digits(f.mfee), cpark: digits(f.cpark),
-      floor: String(f.floor || '').trim(), desc: f.desc.trim(), cob: !!f.cob, ph: f.ph.slice(),
+      floor: String(f.floor || '').trim(), desc: f.desc.trim(), cob: !!f.cob, cobShare: COB_SHARES.includes(+f.cobShare) ? +f.cobShare : 50, ph: f.ph.slice(),
       ttl: f.ttl, bumi: f.bumi, occ: f.occ, facing: f.facing, cat: LCATS.includes(f.cat) ? f.cat : 'Sell', grade: f.grade || '',
     };
     const contact = { name: on, phone: op };
@@ -186,8 +187,15 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
           </div>
           <div className="lsec">Sharing</div>
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
-            <input type="checkbox" id="nC" checked={!!f.cob} onChange={(e) => set('cob')(e.target.checked)} /> Open for co-broke (other QHomes agents can ask to help sell)
+            <input type="checkbox" id="nC" checked={!!f.cob} onChange={(e) => set('cob')(e.target.checked)} /> Open for co-broke (the first QHomes agent who accepts becomes your co-agent at once)
           </label>
+          {f.cob && (
+            <label className="field" htmlFor="nCs">Commission split (you / co-agent)
+              <select id="nCs" value={COB_SHARES.includes(+f.cobShare) ? +f.cobShare : 50} onChange={(e) => set('cobShare')(+e.target.value)}>
+                {COB_SHARES.map((n) => <option key={n} value={n}>{100 - n} / {n}</option>)}
+              </select>
+            </label>
+          )}
           {live && (
             <label className="field" htmlFor="nSt">Status
               <select id="nSt" value={status} onChange={(e) => setStatus(e.target.value)}>

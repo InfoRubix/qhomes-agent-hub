@@ -51,7 +51,7 @@ team is X's team.
 | `listings/{id}` | listing (`agent` = gmail). New ones wait for HQ; the agent can only move an approved one between Active / Booked / Sold | registered | agent, HQ |
 | `listings/{id}/private/owner` | the property owner's name and phone | that agent, HQ | that agent, HQ |
 | `leads/{id}` | lead (agent = gmail) | agent, their leader, HQ | agent |
-| `cobroke/{id}` | co-broke request between two agents (split 30-70%) | the two agents, HQ | requester asks / answers a counter; listing agent approves, rejects or counters |
+| `cobroke/{id}` | co-broke between two agents (`open_{listing}` = accepted open co-broke; older ids = old requests) | open ones: registered; old ones: the two agents, HQ | any other agent accepts an open, Active listing at the set split (first wins); listing agent or HQ removes it |
 | `deals/{id}` | closed deal | agent, co-broke partner, agent's leader, HQ | agent, HQ |
 | `challenges/{id}` | challenge and its tasks | registered | HQ |
 | `submissions/{id}` | photo/link proof for a task | agent, their leader, HQ | agent creates; HQ/leader decides |
@@ -134,8 +134,12 @@ team is X's team.
 - Listings: `cat` (Buy / Sell / Project / Other; a listing without one counts as Sell) and `grade`
   (options in `org/settings.grades`, default A, B, C; HQ edits them in Branches & teams).
 - Favourites: `favs/{gmail}` `{ ids, at }`, read and written only by that person.
-- Co-broke: the "Request co-broke" button and flow are gone from the listings page. Old requests,
-  their answers, the "Open for co-broke" tab, deals with a co-broke partner and the cobroke rules are kept.
+- Co-broke is now "open co-broke" (client request, 30 Dec 2026): the listing agent ticks "Open for co-broke"
+  and picks the split (`listing.cobShare` = the co-agent's %, 30-70, default 50). Any other agent taps
+  Accept and it is approved at once: `cobroke/open_{listing id}` with `kind: 'open'`, `state: 'approved'`.
+  The first agent wins (the rules refuse a second one); everyone can see who took it; the listing agent
+  (or HQ) can remove the co-agent so the listing opens again. The request / approve / counter flow and
+  the "Co-broke requests" tab are gone; old records are kept and still count for deals and public pages.
 - Public page: a "Interested? Let's talk!" footer leading to the listings and a new sell form
   (`/p#slug/sell`). Enquiry and sell forms need the visitor's tick (`ok: true`); the rules refuse them
   without it. Sell enquiries arrive as leads with the name "Owner" if none was given.

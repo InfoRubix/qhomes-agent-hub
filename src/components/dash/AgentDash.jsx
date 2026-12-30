@@ -1,6 +1,6 @@
 'use client';
 // Agent dashboard: own KPIs, listings chart, attendance heatmap, challenge progress, branch ranking,
-// next steps, recent leads and co-broke requests waiting.
+// next steps, recent leads and my co-broke listings.
 import Link from 'next/link';
 import { useEffect } from 'react';
 import Icon from '@/components/Icon';
@@ -73,12 +73,13 @@ export default function AgentDash({ user }) {
   const np = programs.filter((x) => x.d >= today() && (x.k !== 'Manager' || !x.team || x.team === user.team))[0];
   const cur = lessons.find((l) => l.id === progress.current && !isDone(l, recOf(progress, l))) || lessons.find((l) => !isDone(l, recOf(progress, l)));
   const curRec = cur && recOf(progress, cur);
-  const waiting = cob.incoming.filter((x) => x.state === 'requested');
+  const weekAgo = Date.now() - 7 * 864e5;
+  const waiting = cob.incoming.filter((x) => x.kind === 'open' && (x.at || 0) >= weekAgo); // new co-agents on my listings this week
   const unseen = nudges.filter((n) => !n.seen);
+  const cobOn = [...cob.incoming, ...cob.outgoing].filter((x) => x.state === 'approved').sort((a, b) => (b.at || 0) - (a.at || 0));
 
   const notes = [];
-  if (waiting.length) notes.push({ t: `${waiting.length} co-broke request${waiting.length > 1 ? 's are' : ' is'} waiting for your reply`, href: '/listings' });
-  cob.outgoing.filter((x) => x.state === 'countered').forEach((x) => notes.push({ t: `${x.ownerName || 'The listing agent'} sent a counter offer on ${x.listing}`, href: '/listings' }));
+  waiting.forEach((x) => notes.push({ t: `${x.fromName} is now your co-agent on ${x.listing} (split ${100 - x.share} / ${x.share})`, href: '/listings' }));
   lives.filter((c) => c.must && (c.tasks || []).some((t, ti) => !hasPoint(points, c.id, ti, user.email))).forEach((c) => notes.push({ t: `Mandatory challenge: ${c.name}, ends ${fmtDate(c.end)}`, href: '/challenges' }));
   if (pen.length) notes.push({ t: `${pen.length} of your listing${pen.length > 1 ? 's are' : ' is'} waiting for HQ approval`, href: '/listings' });
   subs.filter((s) => s.state === 'rejected').forEach((s) => notes.push({ t: `HQ rejected your proof for "${s.t}". Resubmit it.`, href: '/challenges' }));
@@ -146,9 +147,9 @@ export default function AgentDash({ user }) {
           </div>
         </div>
       </div>
-      <div className="card"><div className="hd"><h3>Co-broke requests waiting for you {waiting.length > 0 && <span className="tpill num">{waiting.length}</span>}</h3><GoLink href="/listings">View all</GoLink></div>
-        {waiting.length ? <ul className="list-reset">{waiting.map((x) => <li key={x.id} className="task"><span className="tname"><b>{x.fromName}</b> · {x.listing}<div className="small muted">Proposed split {100 - x.share} / {x.share} (you / them){x.note ? ' · ' + x.note : ''}</div></span><Link className="btn sm primary" href="/listings">Reply</Link></li>)}</ul>
-          : <p className="muted" style={{ margin: 0 }}>No requests waiting. New ones from other agents show up here.</p>}
+      <div className="card" id="cobBox"><div className="hd"><h3>My co-broke {cobOn.length > 0 && <span className="tpill num">{cobOn.length}</span>}</h3><GoLink href="/listings">Open for co-broke</GoLink></div>
+        {cobOn.length ? <ul className="list-reset">{cobOn.slice(0, 5).map((x) => <li key={x.id} className="task"><span className="tname"><b>{x.listing}</b><div className="small muted">{x.owner === user.email ? `Co-agent: ${x.fromName} · split ${100 - x.share} / ${x.share} (you / them)` : `Listed by ${x.ownerName} · ${x.share}% to you`}</div></span></li>)}</ul>
+          : <p className="muted" style={{ margin: 0 }}>No co-broke yet. Accept a listing that is open for co-broke, or open one of yours.</p>}
       </div>
     </>
   );

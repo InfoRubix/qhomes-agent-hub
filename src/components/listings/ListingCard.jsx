@@ -4,35 +4,31 @@ import Photo from '../Photo';
 import House from './House';
 import { Facts } from './Facts';
 import { LCAT_CHIP, STATUS_CHIP, catOf, rm } from '@/lib/listings';
+import { COB_SHARES } from '@/lib/cobroke';
 
-export default function ListingCard({ l, mine, request, onOpen, onEdit, onShare, onCobroke, onCounter, fav, onFav }) {
+// taken: the open co-broke record if an agent accepted it. me: my gmail. onAccept: accept an open listing.
+export default function ListingCard({ l, mine, request, taken, me, onOpen, onEdit, onShare, onAccept, onRelease, fav, onFav }) {
   const rq = request;
+  const share = COB_SHARES.includes(+l.cobShare) ? +l.cobShare : 50;
   let action;
   if (mine) {
     action = (
-      <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+      <span style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <span className="chip navy">Your listing</span>
+        {taken && <span className="chip good" data-coagent={l.id}>Co-agent: {taken.fromName} · {100 - taken.share} / {taken.share}</span>}
+        {taken && onRelease && <button type="button" className="btn sm ghost" data-cobrel={l.id} onClick={onRelease}>Remove co-agent</button>}
         <button type="button" className="btn sm" data-lstedit={l.id} onClick={onEdit}>Edit</button>
         {l.status === 'Active' && <button type="button" className="btn sm" onClick={onShare}>Share</button>}
       </span>
     );
-  } else if (rq && rq.state === 'countered') {
-    action = (
-      <>
-        <span className="chip warn">Counter: {rq.share} / {100 - rq.share} (you / them)</span>
-        <button type="button" className="btn sm primary" onClick={() => onCounter(rq, true)}>Accept</button>
-        <button type="button" className="btn sm ghost" onClick={() => onCounter(rq, false)}>Decline</button>
-      </>
-    );
-  } else if (rq && rq.state !== 'rejected' && rq.state !== 'declined') {
-    action = <span className={'chip ' + (rq.state === 'approved' ? 'good' : 'info')}>Co-broke {rq.state === 'approved' ? 'approved' : 'requested · waiting'}</span>;
-  } else if (l.cob && l.status === 'Active' && onCobroke) {
-    action = (
-      <>
-        {rq && <span className="chip bad">Last request {rq.state}</span>}
-        <button type="button" className="btn sm primary" data-cob={l.id} onClick={onCobroke}>Request co-broke</button>
-      </>
-    );
+  } else if (taken && taken.from === me) {
+    action = <span className="chip good" data-cobmine={l.id}>You are the co-agent · {taken.share}% to you</span>;
+  } else if (taken) {
+    action = <span className="chip info" data-cobtaken={l.id}>Co-broke taken by {taken.fromName}</span>;
+  } else if (rq && rq.state === 'approved') {
+    action = <span className="chip good">Co-broke approved</span>;
+  } else if (l.cob && l.status === 'Active' && onAccept) {
+    action = <button type="button" className="btn sm primary" data-cobok={l.id} onClick={onAccept}>Accept co-broke · {share}% to you</button>;
   } else {
     action = <span className="small muted">{l.cob ? '' : 'Not open for co-broke'}</span>;
   }
@@ -61,7 +57,7 @@ export default function ListingCard({ l, mine, request, onOpen, onEdit, onShare,
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
         <span className="small muted">Listed by {l.agentName}</span>{action}
       </div>
-      {l.cob && !mine && <span className="chip gold" style={{ alignSelf: 'flex-start' }}>Open for co-broke</span>}
+      {l.cob && !mine && !taken && <span className="chip gold" style={{ alignSelf: 'flex-start' }}>Open for co-broke · split {100 - share} / {share}</span>}
     </article>
   );
 }

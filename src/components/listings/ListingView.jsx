@@ -46,7 +46,7 @@ export default function ListingView({ l, user, mine, canCobroke, agentRen, firm,
       <div className="row">
         {mine && <button type="button" className="btn" onClick={onEdit}>Edit</button>}
         {mine && l.status === 'Active' && <button type="button" className="btn" onClick={onShare}>Share with a client</button>}
-        {canCobroke && <button type="button" className="btn" onClick={onCobroke}>Request co-broke</button>}
+        {canCobroke && <button type="button" className="btn gold" id="lvCob" onClick={onCobroke}>Accept co-broke</button>}
         {onFav && <button type="button" className="btn" id="lvFav" aria-pressed={!!fav} onClick={onFav}>{fav ? '♥ Saved to favourites' : '♡ Add to favourites'}</button>}
         <button type="button" className="btn primary" data-close>Close</button>
       </div>

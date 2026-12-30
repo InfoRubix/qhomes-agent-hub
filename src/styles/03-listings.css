@@ -50,3 +50,24 @@
 .photo .favbtn.on{background:#fff}
 .favbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .favbar input{flex:1;min-width:200px}
+
+/* Listings search + labelled filters */
+.lbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.lsearch{flex:1;min-width:220px;position:relative;display:flex;align-items:center}
+.lsearch svg{position:absolute;left:12px;width:18px;height:18px;color:var(--muted);pointer-events:none}
+.lsearch input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 38px 11px 40px;background:var(--surface);color:var(--ink);font:inherit;font-size:15px}
+.lsearch input:focus{outline:2px solid var(--navy);outline-offset:1px;border-color:transparent}
+.lsearch input::-webkit-search-cancel-button{display:none}
+.lsx{position:absolute;right:8px;border:0;background:transparent;color:var(--muted);font-size:14px;cursor:pointer;padding:6px;border-radius:8px}
+.lsx:hover{background:#eef2fb;color:var(--navy)}
+.lfilters{align-items:flex-end}
+.lfilter{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);min-width:130px}
+.lfilter select{font:inherit;font-size:14px;font-weight:500;color:var(--ink);padding:9px 10px;cursor:pointer}
+.lclear{align-self:flex-end;margin-bottom:2px}
+@media (max-width:640px){
+  .lfilters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lfilter{min-width:0}
+  .lfilter select{width:100%}
+  .lclear{grid-column:1/-1;justify-self:start}
+  #newListing{width:100%;justify-content:center}
+}

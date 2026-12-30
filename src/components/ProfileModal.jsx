@@ -38,8 +38,8 @@ export default function ProfileModal({ open, first, user, profile, onClose, onSa
     <Modal open={open} onClose={onClose} label="Profile">
       <h3>{first ? `Welcome, ${user.first}. One quick step` : 'Edit profile'}</h3>
       <p className="muted small" style={{ margin: 0 }}>
-        {first ? 'Add these so they show on your QHomeProp page, business card and co-broke requests.'
-          : 'These show on your QHomeProp page, business card and co-broke requests.'}
+        {first ? 'Add these so they show on your QHomeProp page, business card and co-broke listings.'
+          : 'These show on your QHomeProp page, business card and co-broke listings.'}
       </p>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <div className="pfpic">{pic ? <Photo id={pic} alt={user.name} /> : user.initials}</div>
