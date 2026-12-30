@@ -18,6 +18,7 @@ service cloud.firestore {
     }
 
     // ---------- New React app (see docs/REACT-MIGRATION.md) ----------
+    // HQ may also create records in anyone's name: used once to copy the data from the old app.
     function myRole() { return get(myProfile()).data.role; }
     function isLeaderOf(email) {
       return registered() && myRole() == 'leader'
@@ -45,9 +46,10 @@ service cloud.firestore {
     // until HQ approves it. uid must be their own sign-in id.
     match /profiles/{email} {
       allow read: if registered();
-      allow create: if registered() && myEmail() == email
+      allow create: if (registered() && myEmail() == email
                     && !('bio' in request.resource.data)
-                    && request.resource.data.get('uid', request.auth.uid) == request.auth.uid;
+                    && request.resource.data.get('uid', request.auth.uid) == request.auth.uid)
+                    || (isHQ() && !('uid' in request.resource.data));
       allow update: if registered() && (
                       (myEmail() == email
                         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['bio'])
@@ -67,8 +69,8 @@ service cloud.firestore {
     function listingPath(id) { return /databases/$(database)/documents/listings/$(id); }
     match /listings/{id} {
       allow read: if registered();
-      allow create: if registered() && request.resource.data.agent == myEmail()
-                    && request.resource.data.status == 'Pending approval';
+      allow create: if isHQ() || (registered() && request.resource.data.agent == myEmail()
+                    && request.resource.data.status == 'Pending approval');
       allow update: if isHQ()
                     || (registered() && resource.data.agent == myEmail()
                         && request.resource.data.agent == myEmail()
@@ -88,7 +90,7 @@ service cloud.firestore {
     function cobrokeOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
     match /cobroke/{id} {
       allow read: if registered() && (resource.data.from == myEmail() || resource.data.owner == myEmail() || isHQ());
-      allow create: if registered() && request.resource.data.from == myEmail()
+      allow create: if isHQ() || registered() && request.resource.data.from == myEmail()
                     && request.resource.data.state == 'requested'
                     && request.resource.data.share >= 30 && request.resource.data.share <= 70
                     && request.resource.data.owner == get(listingPath(request.resource.data.lid)).data.agent
@@ -108,7 +110,7 @@ service cloud.firestore {
     // leads/{id}: the agent, their team leader and HQ can see a lead; the agent changes it.
     match /leads/{id} {
       allow read: if registered() && (resource.data.agent == myEmail() || isHQ() || isLeaderOf(resource.data.agent));
-      allow create: if registered() && request.resource.data.agent == myEmail();
+      allow create: if isHQ() || (registered() && request.resource.data.agent == myEmail());
       allow update: if registered() && resource.data.agent == myEmail() && request.resource.data.agent == myEmail();
       allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
     }
@@ -118,7 +120,7 @@ service cloud.firestore {
     match /deals/{id} {
       allow read: if registered() && (resource.data.agent == myEmail() || resource.data.cw == myEmail()
                                       || isHQ() || isLeaderOf(resource.data.agent));
-      allow create: if registered() && request.resource.data.agent == myEmail();
+      allow create: if isHQ() || (registered() && request.resource.data.agent == myEmail());
       allow update: if isHQ() || (registered() && resource.data.agent == myEmail() && request.resource.data.agent == myEmail());
       allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
     }

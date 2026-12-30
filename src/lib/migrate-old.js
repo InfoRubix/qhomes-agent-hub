@@ -1,0 +1,122 @@
+'use client';
+// One-time copy of EVERYTHING from the old app (app/live) into the new collections (HQ only).
+// Academy, listings (+ the owner contact in the private part), co-broke requests, leads, deals,
+// profiles (REN, phone, bio, photo), bios waiting for HQ, and the company details.
+// New ids start with "old-", so running it again copies the same records again (nothing is doubled),
+// but it puts back the old values over any change made since. Remove after stage 7.
+import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { db } from './firebase';
+import { copyAcademyFromLegacy, readLegacy } from './migrate-academy';
+import { publishPageOf } from './publicPage';
+import { slugOf } from './auth';
+
+const oid = (x) => 'old-' + String(x);
+const splitWho = (who, ph) => {
+  const parts = String(who || '').split(' · ');
+  return { who: parts[0] || 'Buyer', ph: String(ph || parts[1] || '').slice(0, 30) };
+};
+
+export async function copyEverythingFromLegacy() {
+  const S = await readLegacy();
+  if (!S) return null;
+
+  const users = await getDocs(collection(db, 'users'));
+  const byName = new Map(users.docs.map((d) => [String(d.data().name || '').trim().toLowerCase(), { email: d.id, ...d.data() }]));
+  const who = (name) => byName.get(String(name || '').trim().toLowerCase());
+  const skipped = new Set();
+  const need = (name) => { const u = who(name); if (!u && name) skipped.add(name); return u; };
+  const writes = [];
+  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0 };
+
+  // Academy (only when the new Academy is still empty, so lessons added since are kept)
+  const subs = await getDocs(collection(db, 'subjects'));
+  const academy = subs.empty ? await copyAcademyFromLegacy() : null;
+
+  // Listings
+  const listingIds = new Set();
+  (S.listings || []).forEach((l) => {
+    const u = need(l.owner);
+    if (!u) return;
+    const id = oid(l.id);
+    listingIds.add(l.id);
+    const { ownerName, ownerPhone, owner, req, id: _x, ...rest } = l;
+    writes.push(['listings/' + id, {
+      ...rest, agent: u.email, agentName: u.name || owner, status: l.status || 'Pending approval',
+      date: l.date || '', hue: +l.hue || 200, ph: l.ph || [], cob: !!l.cob, at: Date.now(),
+    }]);
+    writes.push([`listings/${id}/private/owner`, { name: ownerName || '', phone: ownerPhone || '' }]);
+    n.listings++;
+  });
+
+  // Co-broke requests
+  (S.cobs || []).forEach((r) => {
+    const f = need(r.from), o = need(r.owner);
+    if (!f || !o || !listingIds.has(r.lid)) return;
+    writes.push(['cobroke/' + oid(r.id), {
+      from: f.email, fromName: f.name, fromRen: r.ren || '', lid: oid(r.lid), listing: r.listing || '', owner: o.email, ownerName: o.name,
+      share: Math.min(70, Math.max(30, +r.share || 50)), note: r.note || '', state: r.state || 'requested', d: r.d || '', at: +r.id || Date.now(),
+    }]);
+    n.cobroke++;
+  });
+
+  // Leads
+  (S.leadLog || []).forEach((l) => {
+    const u = need(l.a);
+    if (!u) return;
+    const w = splitWho(l.who, l.ph);
+    writes.push(['leads/' + oid(l.i), {
+      agent: u.email, agentName: u.name, d: l.d || '', s: l.s || 'Other', l: l.l || 'General enquiry', who: w.who, ph: w.ph,
+      m: l.m || '', st: l.st || 'New', fu: l.fu || '', notes: l.notes || [], at: +l.i || Date.now(),
+    }]);
+    n.leads++;
+  });
+
+  // Deals
+  (S.deals || []).forEach((d) => {
+    const u = need(d.a);
+    if (!u) return;
+    const cw = d.cw ? need(d.cw) : null;
+    writes.push(['deals/' + oid(d.id), {
+      agent: u.email, agentName: u.name, t: d.t || '', cat: d.cat || 'Subsale', price: +d.price || 0, d: d.d || '', comm: +d.comm || 0,
+      cw: cw ? cw.email : '', cwName: cw ? cw.name : '', share: cw ? (+d.share || 50) : 100, lid: d.lid ? oid(d.lid) : null, at: +d.id || Date.now(),
+    }]);
+    n.deals++;
+  });
+
+  // Profiles: REN, phone, bio, photo; and a bio still waiting for HQ
+  const pendingBio = new Map((S.approvals || []).filter((x) => x.k === 'QHomeProp bio' && x.a && x.bio != null).map((x) => [x.a, x.bio]));
+  const names = new Set([...Object.keys(S.people || {}), ...pendingBio.keys()]);
+  const profileOf = {};
+  for (const name of names) {
+    const p = (S.people || {})[name] || {};
+    const u = who(name);
+    if (!u) { if (p.ren || p.phone || p.bio || pendingBio.has(name)) skipped.add(name); continue; }
+    const f = {};
+    if (p.ren) f.ren = p.ren;
+    if (p.phone) f.phone = p.phone;
+    if (p.bio) f.bio = p.bio;
+    if (p.pic) f.pic = p.pic;
+    if (pendingBio.has(name)) { f.bioPending = pendingBio.get(name); f.bioAt = Date.now(); }
+    if (!Object.keys(f).length) continue;
+    profileOf[u.email] = { email: u.email, name: u.name, slug: slugOf(u.name), role: u.role, team: u.team || '', branch: u.branch || '', ...f };
+    n.profiles++;
+  }
+  // merged, so the uid of people who already signed in to the new version is kept
+  for (const [email, f] of Object.entries(profileOf)) writes.push(['profiles/' + email, f, true]);
+
+  // Company details
+  if (S.firm && S.firm.name) writes.push(['public/_firm', { ...S.firm, updatedAt: Date.now() }, true]);
+
+  for (let i = 0; i < writes.length; i += 400) {
+    const b = writeBatch(db);
+    writes.slice(i, i + 400).forEach(([p, data, merge]) => b.set(doc(db, p), data, merge ? { merge: true } : {}));
+    await b.commit();
+  }
+
+  // Rebuild the public pages of people who already signed in to the new version
+  // (the others' pages are rebuilt the first time they sign in).
+  const agents = [...new Set(writes.filter(([p]) => p.startsWith('listings/') && !p.includes('/private/')).map(([, d]) => d.agent))];
+  for (const email of agents) await publishPageOf(email).catch(() => {});
+
+  return { academy, ...n, skipped: [...skipped] };
+}

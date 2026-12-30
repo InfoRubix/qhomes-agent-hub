@@ -75,7 +75,12 @@ team is X's team.
 - Enquiries from the public page become leads the next time the agent has the app open (checked every 2 minutes).
 - Not moved yet: challenge points for "Listing published" / "Co-broke approved" (stage 4), dashboard
   numbers (stage 6) and editing the company details (still in the old HQ Agents tab, stage 6).
-- Listings, leads and deals start empty: the old `app/live` data was test data and is not copied.
+- One-time copy from the old version: HQ Dashboard → **Copy everything from the old version**
+  (src/lib/migrate-old.js). It reads `app/live` and copies listings (owner contact into the private part),
+  co-broke, leads, deals, profiles (REN, phone, bio, photo, waiting bio), company details and, if the
+  Academy is still empty, the Academy. Old people are matched to invited users by **exact name**;
+  names that don't match are listed and skipped. Running it again overwrites the same records (no duplicates).
+  For this, firestore.rules lets HQ create profiles, listings, co-broke, leads and deals in anyone's name.
 
 ### QR check-in without a server
 

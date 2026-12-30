@@ -24,5 +24,6 @@ export default function SignedInLayout({ children }) {
     return <div className="muted" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>;
   }
   if (user.role !== 'hq' && user.status === 'Suspended') return <Suspended />;
-  return <ProfileProvider><AppShell>{children}</AppShell></ProfileProvider>;
+  // key: everything profile-related starts fresh when a different person signs in
+  return <ProfileProvider key={user.email}><AppShell>{children}</AppShell></ProfileProvider>;
 }
