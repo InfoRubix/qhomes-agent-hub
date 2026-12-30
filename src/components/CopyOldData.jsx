@@ -21,8 +21,8 @@ export default function CopyOldData() {
     <div className="card" style={{ maxWidth: 720 }}>
       <div className="hd"><h3>Bring over the data from the old version</h3></div>
       <p className="muted" style={{ marginTop: 0 }}>
-        Copies the Academy, listings, co-broke requests, leads, deals, agents&apos; REN, phone, bio and photo, and the
-        company details into the new, safer storage. The old version keeps its copy.
+        Copies the Academy, listings, co-broke requests, leads, deals, agents&apos; REN, phone, bio and photo, the Takwim,
+        meeting rooms and the company details into the new, safer storage. The old version keeps its copy.
       </p>
       <button type="button" className="btn primary" id="copyOld" onClick={() => setStep('ask')}>Copy everything from the old version</button>
 
@@ -43,6 +43,7 @@ export default function CopyOldData() {
             {!r.academy && <li>Academy: already had lessons, left as it is</li>}
             <li>Listings: {r.listings}</li><li>Co-broke requests: {r.cobroke}</li><li>Leads: {r.leads}</li>
             <li>Deals: {r.deals}</li><li>Profiles: {r.profiles}</li>
+            <li>Takwim programs: {r.programs || 0}</li><li>Meeting rooms: {r.rooms || 0} (bookings: {r.bookings || 0})</li>
           </ul>
           {r.skipped.length + (r.academy ? r.academy.skipped.length : 0) > 0 && (
             <p className="small" style={{ margin: 0, color: 'var(--warn)' }}>

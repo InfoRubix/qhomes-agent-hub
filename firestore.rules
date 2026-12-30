@@ -125,6 +125,38 @@ service cloud.firestore {
       allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
     }
 
+    // programs/{id}: the Takwim. Everyone invited can read it. HQ adds QHomes Programs;
+    // a team leader adds Manager's Programs for their own team only.
+    match /programs/{id} {
+      allow read: if registered();
+      allow create: if isHQ()
+                    || (registered() && myRole() == 'leader' && request.resource.data.k == 'Manager'
+                        && request.resource.data.team == get(myProfile()).data.team);
+      allow update: if isHQ();
+      allow delete: if isHQ()
+                    || (registered() && myRole() == 'leader' && resource.data.k == 'Manager'
+                        && resource.data.team == get(myProfile()).data.team);
+    }
+
+    // rooms/{id}: office meeting rooms, HQ only. bookings/{id}: anyone invited books in their
+    // own name (9 am to 6 pm, 1-3 hours); only that person (or HQ) checks in or cancels.
+    match /rooms/{id} {
+      allow read: if registered();
+      allow write: if isHQ();
+    }
+    match /bookings/{id} {
+      allow read: if registered();
+      allow create: if isHQ() || (registered() && request.resource.data.who == myEmail()
+                    && request.resource.data.h is int && request.resource.data.len is int
+                    && request.resource.data.h >= 9 && request.resource.data.len >= 1 && request.resource.data.len <= 3
+                    && request.resource.data.h + request.resource.data.len <= 18
+                    && request.resource.data.in == false
+                    && exists(/databases/$(database)/documents/rooms/$(request.resource.data.room)));
+      allow update: if isHQ() || (registered() && resource.data.who == myEmail()
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['in']));
+      allow delete: if isHQ() || (registered() && resource.data.who == myEmail());
+    }
+
     // public/{agent-slug}: each agent's QHomeProp page. Anyone with the link can view it
     // (name, REN, phone, bio and active listings only; owner details are never put here).
     // Only that agent (the uid saved in the page) or HQ can change it. public/_firm: HQ only.

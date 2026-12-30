@@ -5,6 +5,13 @@
 import { collection, doc, getDoc, getDocs, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 
+// The old app's shared 'X' part (Takwim programs, rooms, bookings).
+export async function readLegacyX() {
+  const snap = await getDoc(doc(db, 'app', 'live'));
+  if (!snap.exists() || !snap.data().json) return null;
+  return JSON.parse(snap.data().json).X || null;
+}
+
 export async function readLegacy() {
   const snap = await getDoc(doc(db, 'app', 'live'));
   if (!snap.exists() || !snap.data().json) return null;

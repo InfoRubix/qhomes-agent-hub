@@ -6,7 +6,7 @@
 // but it puts back the old values over any change made since. Remove after stage 7.
 import { collection, doc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
-import { copyAcademyFromLegacy, readLegacy } from './migrate-academy';
+import { copyAcademyFromLegacy, readLegacy, readLegacyX } from './migrate-academy';
 import { publishPageOf } from './publicPage';
 import { slugOf } from './auth';
 
@@ -31,7 +31,7 @@ export async function copyEverythingFromLegacy() {
   const skipped = new Set();
   const need = (name) => { const u = who(name); if (!u && name) skipped.add(name); return u; };
   const writes = [];
-  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0 };
+  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0, programs: 0, rooms: 0, bookings: 0 };
 
   // Academy (only when the new Academy is still empty, so lessons added since are kept)
   const failed = []; // [{ path, code }]: records Firebase refused; everything else is still copied
@@ -112,6 +112,25 @@ export async function copyEverythingFromLegacy() {
   }
   // merged, so the uid of people who already signed in to the new version is kept
   for (const [email, f] of Object.entries(profileOf)) writes.push(['profiles/' + email, f, true]);
+
+  // Takwim programs, meeting rooms and bookings (from today on)
+  const X = (await step('reading the old Takwim and rooms', readLegacyX)) || {};
+  (X.programs || []).forEach((p) => {
+    if (!p || !p.d || !p.t) return;
+    const k = p.k === 'Manager' ? 'Manager' : 'QHomes';
+    writes.push(['programs/' + oid(p.id != null ? p.id : p.d + p.t), { d: p.d, t: p.t, k, v: p.v || 'Venue to be confirmed', ...(p.time ? { time: p.time } : {}), ...(k === 'Manager' && p.team ? { team: p.team } : {}), by: 'old version', at: Date.now() }]);
+    n.programs++;
+  });
+  (X.rooms || []).forEach((r) => { if (r && r.id && r.n) { writes.push(['rooms/' + oid(r.id), { n: r.n, cap: +r.cap || 6 }]); n.rooms++; } });
+  const roomIds = new Set((X.rooms || []).map((r) => r && r.id));
+  const t0 = new Date().toISOString().slice(0, 10);
+  (X.bookings || []).forEach((b) => {
+    if (!b || !b.date || b.date < t0 || b.hq || !roomIds.has(b.room)) return;
+    const u = need(b.who);
+    if (!u) return;
+    writes.push(['bookings/' + oid(b.id), { date: b.date, room: oid(b.room), h: +b.h, len: +b.len || 1, why: b.why || '', who: u.email, whoName: u.name, in: !!b.in, at: Date.now() }]);
+    n.bookings++;
+  });
 
   // Company details
   if (S.firm && S.firm.name) writes.push(['public/_firm', { ...S.firm, updatedAt: Date.now() }, true]);
