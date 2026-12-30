@@ -254,8 +254,15 @@ service cloud.firestore {
     function docOf(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
     function keyOk(id, r) { return r.ti is int && r.ti >= 0 && id == r.c + '__' + string(r.ti) + '__' + r.a; }
 
-    // A challenge with picked agents (agents: [gmail]) is only for those agents; none picked = everyone in its scope.
-    function forAgent(ch, email) { return ch.get('agents', []).size() == 0 || email in ch.get('agents', []); }
+    // Who can take part in a challenge (everyone invited can still view it): its scope ('All branches',
+    // '{branch} branch' or a team name) must cover the agent, and if HQ picked agents (agents: [gmail]), only those.
+    function inChScope(ch, email) {
+      let u = get(docOf('users', email)).data;
+      return ch.get('scope', 'All branches') == 'All branches'
+        || ch.get('scope', '') == u.get('branch', '') + ' branch'
+        || (u.get('team', '') != '' && ch.get('scope', '') == u.get('team', ''));
+    }
+    function forAgent(ch, email) { return inChScope(ch, email) && (ch.get('agents', []).size() == 0 || email in ch.get('agents', [])); }
 
     // challenges/{id}: HQ makes and runs them; everyone invited reads them.
     match /challenges/{id} {

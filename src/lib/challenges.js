@@ -29,6 +29,9 @@ export const scopesFor = (u) => ['All branches', u.branch ? u.branch + ' branch'
 // Who a challenge is for: the scope (all / branch / team) and, if HQ picked agents, only those agents.
 export const targeted = (c) => Array.isArray(c.agents) && c.agents.length > 0;
 export const covers = (c, u) => scopesFor(u).includes(c.scope) && (!targeted(c) || c.agents.includes(u.email || u.id));
+// Who can take part, in words.
+export const whoText = (c) => (targeted(c) ? `${c.agents.length} picked agent${c.agents.length === 1 ? '' : 's'}` + (c.scope && c.scope !== 'All branches' ? ' · ' + c.scope : '')
+  : !c.scope || c.scope === 'All branches' ? 'All agents' : c.scope + ' only');
 export const MUST = { true: ['Mandatory', 'bad'], false: ['Optional', 'info'] };
 export const mustChip = (c) => MUST[!!c.must];
 // Mandatory first, then newest.
@@ -73,6 +76,8 @@ export function useTeamVerifs(team) {
 }
 
 export const liveFor = (list, u) => (list || []).filter((c) => c.status === 'Live' && covers(c, u)).sort(byMust);
+// Everyone can look at every live challenge: the ones they can join first, then the others (view only).
+export const viewFor = (list, u) => [...liveFor(list, u), ...(list || []).filter((c) => c.status === 'Live' && !covers(c, u)).sort(byMust)];
 export const pointsIn = (pts, ids) => (pts || []).filter((p) => ids.includes(p.c)).reduce((s, p) => s + (p.p || 0), 0);
 export const hasPoint = (pts, c, ti, email) => (pts || []).some((p) => p.c === c && p.ti === ti && p.a === email);
 

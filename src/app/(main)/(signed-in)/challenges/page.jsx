@@ -15,7 +15,7 @@ import { fmtDate, today } from '@/lib/dates';
 import { saveFile } from '@/lib/files';
 import { agentLink, checkInQR, parseCode } from '@/lib/attendance';
 import {
-  TYPE, askVerify, boardFor, dayN, hasPoint, liveFor, keyOf, mustChip, runAutoPoints, sendProof,
+  TYPE, askVerify, boardFor, covers, dayN, hasPoint, liveFor, keyOf, mustChip, viewFor, whoText, runAutoPoints, sendProof,
   useChallenges, useMySubs, useMyVerifs, usePoints,
 } from '@/lib/challenges';
 
@@ -72,8 +72,9 @@ export default function Page() {
   const [proof, setProof] = useState(null);
   const [scan, setScan] = useState(false);
   const [myQr, setMyQr] = useState(false);
-  const live = useMemo(() => liveFor(all, user), [all, user]);
-  const liveKey = live.map((c) => c.id + ':' + (c.tasks || []).length).join(',');
+  const mine = useMemo(() => liveFor(all, user), [all, user]);
+  const live = useMemo(() => viewFor(all, user), [all, user]); // mine first, then view-only ones
+  const liveKey = mine.map((c) => c.id + ':' + (c.tasks || []).length).join(',');
 
   // Ticks automatic and venue tasks the database shows are done.
   useEffect(() => {
@@ -82,8 +83,9 @@ export default function Page() {
   }, [liveKey, user, toast]);
 
   if (!all || !points || !subs || !verifs) return <div className="card"><p className="muted" style={{ margin: 0 }}>Loading…</p></div>;
-  if (!live.length) return <div className="card"><h3>No live challenges</h3><p className="muted">HQ hasn&apos;t started a challenge for your branch yet.</p></div>;
+  if (!live.length) return <div className="card"><h3>No live challenges</h3><p className="muted">HQ hasn&apos;t started a challenge yet.</p></div>;
   const c = live[Math.min(sel, live.length - 1)];
+  const canJoin = covers(c, user); // false: view only (the challenge is for another branch, team or picked agents)
   const tasks = c.tasks || [];
   const isDone = (ti) => hasPoint(points, c.id, ti, user.email);
   const done = tasks.filter((t, ti) => isDone(ti)).length;
@@ -95,7 +97,7 @@ export default function Page() {
     try { await askVerify(user, c, ti); toast('Sent to your team leader. They will verify it when they see you.'); } catch (e) { toast(failMsg(e)); }
   };
   const action = (t, ti) => {
-    if (isDone(ti)) return null;
+    if (isDone(ti) || !canJoin) return null;
     const k = keyOf(c.id, ti, user.email);
     if (t.type === 'leader' || t.type === 'venue') {
       const v = verifs.find((x) => x.id === k && x.st === 'pending');
@@ -131,21 +133,22 @@ export default function Page() {
 
   return (
     <>
-      {live.length > 1 && <div className="tabs">{live.map((x, i) => <button type="button" key={x.id} className={'tab' + (x.id === c.id ? ' on' : '')} data-ch={i} onClick={() => setSel(i)}>{x.must && <span className="chip bad" style={{ marginRight: 6 }}>Mandatory</span>}{x.name}</button>)}</div>}
+      {live.length > 1 && <div className="tabs">{live.map((x, i) => { const v = !covers(x, user); return <button type="button" key={x.id} className={'tab' + (x.id === c.id ? ' on' : '')} data-ch={i} data-viewonly={v ? '1' : undefined} onClick={() => setSel(i)}>{v ? <span className="chip navy" style={{ marginRight: 6 }}>View only</span> : x.must && <span className="chip bad" style={{ marginRight: 6 }}>Mandatory</span>}{x.name}</button>; })}</div>}
+      {!canJoin && <div className="card viewonly" id="chViewOnly"><b>View only.</b> This challenge is for {whoText(c)}, so you can see it but not take part.</div>}
       <div className="card chhero">
         {c.poster && <div className="chposter" id="chPoster"><Photo id={c.poster} alt={c.name + ' poster'} /></div>}
         <div style={{ flex: 1, minWidth: 240 }}>
-          <span className={'chip ' + mustChip(c)[1]} id="chMust">{mustChip(c)[0]}</span>
+          <span className={'chip ' + mustChip(c)[1]} id="chMust">{mustChip(c)[0]}</span> <span className="chip navy" id="chWho">{whoText(c)}</span>
           <h2 style={{ fontSize: 22, marginTop: 6 }} id="chName">{c.name}</h2>
           <div className="muted small">{day > 0 ? `Day ${day} of ${total}` : `Starts ${fmtDate(c.start)}`} · ends {fmtDate(c.end)}{c.reward ? ' · ' + c.reward : ''}</div>
           <div className="bar gold" style={{ marginTop: 10, maxWidth: 420 }}><i style={{ width: (day / total * 100) + '%' }} /></div>
         </div>
-        {hasVenue && <button type="button" className="btn primary" id="scanBtn" onClick={() => setScan(true)}><span style={{ width: 18, height: 18, display: 'block' }}><Icon name="qr" /></span> Scan venue QR</button>}
-        {hasLeader && <button type="button" className="btn" id="myQrBtn" onClick={() => setMyQr(true)}>Show my QR</button>}
+        {canJoin && hasVenue && <button type="button" className="btn primary" id="scanBtn" onClick={() => setScan(true)}><span style={{ width: 18, height: 18, display: 'block' }}><Icon name="qr" /></span> Scan venue QR</button>}
+        {canJoin && hasLeader && <button type="button" className="btn" id="myQrBtn" onClick={() => setMyQr(true)}>Show my QR</button>}
       </div>
       <div className="split">
         <div className="card">
-          <div className="hd"><h3>Tasks</h3><span className="chip navy num" id="chDone">{done} / {tasks.length} done</span></div>
+          <div className="hd"><h3>Tasks</h3>{canJoin ? <span className="chip navy num" id="chDone">{done} / {tasks.length} done</span> : <span className="chip navy">View only</span>}</div>
           <ul className="list-reset" id="chTasks">
             {tasks.map((t, ti) => (
               <li key={ti} className={'task ctask' + (isDone(ti) ? ' done' : '')} data-ti={ti}>

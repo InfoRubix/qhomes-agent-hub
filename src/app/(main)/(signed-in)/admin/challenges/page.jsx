@@ -10,7 +10,7 @@ import { useOrg, useUsers } from '@/lib/org';
 import { POSTER_MB, removePhoto, savePoster } from '@/lib/photos';
 import { fmtDate, relDay, today } from '@/lib/dates';
 import {
-  ST_CHIP, TRIGS, TYPE, TYPE_OPTS, approveSub, mustChip, scopesFor, targeted, rejectSub, saveChallenge, setChallengeStatus,
+  ST_CHIP, TRIGS, TYPE, TYPE_OPTS, whoText, approveSub, mustChip, scopesFor, targeted, rejectSub, saveChallenge, setChallengeStatus,
   useChallenges, usePendingSubs, usePoints,
 } from '@/lib/challenges';
 
@@ -20,28 +20,55 @@ const addDays = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.get
 // Agents a challenge with this scope can go to (active agents only).
 const inScope = (people, scope) => (people || []).filter((u) => u.role === 'agent' && u.status !== 'Suspended' && u.status !== 'Inactive' && scopesFor(u).includes(scope));
 
+// A quick-pick chip: ticks (or unticks) every agent in one team or branch at once.
+function GroupChip({ name, members, picked, onChange, kind }) {
+  const n = members.filter((e) => picked.includes(e)).length;
+  const all = n === members.length, some = n > 0 && !all;
+  const flip = () => onChange(all ? picked.filter((e) => !members.includes(e)) : [...new Set([...picked, ...members])]);
+  return (
+    <label className={'grpchip' + (all ? ' on' : some ? ' part' : '')} {...{ ['data-ag' + kind]: name }}>
+      <input type="checkbox" checked={all} ref={(el) => { if (el) el.indeterminate = some; }} onChange={flip} />
+      <span>{name}</span><span className="num grpn">{some ? n + '/' : ''}{members.length}</span>
+    </label>
+  );
+}
+
 function AgentPicker({ people, scope, picked, onChange }) {
   const [q, setQ] = useState('');
   const pool = inScope(people, scope);
+  const groups = (key) => {
+    const m = new Map();
+    pool.forEach((u) => { const k = (u[key] || '').trim(); if (k) m.set(k, [...(m.get(k) || []), u.email]); });
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  };
+  const teams = groups('team'), branches = groups('branch');
   const qq = q.trim().toLowerCase();
-  const shown = pool.filter((u) => !qq || (u.name || '').toLowerCase().includes(qq) || u.email.includes(qq) || (u.team || '').toLowerCase().includes(qq))
+  const shown = pool.filter((u) => !qq || (u.name || '').toLowerCase().includes(qq) || u.email.includes(qq) || (u.team || '').toLowerCase().includes(qq) || (u.branch || '').toLowerCase().includes(qq))
     .sort((a, b) => (picked.includes(b.email) ? 1 : 0) - (picked.includes(a.email) ? 1 : 0) || (a.name || '').localeCompare(b.name || ''));
   const flip = (e) => onChange(picked.includes(e) ? picked.filter((x) => x !== e) : [...picked, e]);
   return (
     <div id="cAgents" style={{ border: '1px solid var(--line)', borderRadius: 10, padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-        <input id="cAgSearch" style={{ flex: 1, minWidth: 160 }} placeholder="Search agents by name, Gmail or team" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search agents" />
+        <input id="cAgSearch" className="agsearch" type="search" placeholder="Search agents by name, Gmail, team or branch" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search agents" />
         <span className="chip navy num" id="cAgN">{picked.length} picked</span>
-        {picked.length > 0 && <button type="button" className="btn sm ghost" onClick={() => onChange([])}>Clear</button>}
+        {pool.length > 0 && picked.length < pool.length && <button type="button" className="btn sm ghost" id="cAgAll" onClick={() => onChange([...new Set([...picked, ...pool.map((u) => u.email)])])}>Pick all</button>}
+        {picked.length > 0 && <button type="button" className="btn sm ghost" id="cAgClear" onClick={() => onChange([])}>Clear</button>}
       </div>
-      <ul className="list-reset" style={{ maxHeight: 200, overflowY: 'auto' }}>
+      {(teams.length > 0 || branches.length > 0) && (
+        <div className="grppick">
+          {branches.length > 0 && <div className="grprow" id="cAgBranches"><span className="small muted grplbl">Branch</span>{branches.map(([k, m]) => <GroupChip key={k} kind="branch" name={k} members={m} picked={picked} onChange={onChange} />)}</div>}
+          {teams.length > 0 && <div className="grprow" id="cAgTeams"><span className="small muted grplbl">Team</span>{teams.map(([k, m]) => <GroupChip key={k} kind="team" name={k} members={m} picked={picked} onChange={onChange} />)}</div>}
+          <span className="small muted">Tick a branch or team to pick all its agents at once. You can still untick single agents below.</span>
+        </div>
+      )}
+      <ul className="list-reset agplist">
         {shown.map((u) => (
           <li key={u.email}><label style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '5px 2px', cursor: 'pointer' }}>
             <input type="checkbox" data-agpick={u.email} checked={picked.includes(u.email)} onChange={() => flip(u.email)} />
             <span style={{ flex: 1 }}><b style={{ fontWeight: 600 }}>{u.name || u.email}</b> <span className="small muted">{[u.team, u.branch].filter(Boolean).join(' · ')}</span></span>
           </label></li>
         ))}
-        {!shown.length && <li className="small muted">{pool.length ? 'No agent matches that search.' : 'No active agents in this scope.'}</li>}
+        {!shown.length && <li className="small muted" style={{ gridColumn: '1/-1' }}>{pool.length ? 'No agent matches that search.' : 'No active agents in this scope.'}</li>}
       </ul>
       {picked.some((e) => !pool.some((u) => u.email === e)) && <p className="small" style={{ margin: 0, color: 'var(--warn)' }}>Some picked agents are not in &quot;{scope}&quot; and will not see it. Change the scope or untick them.</p>}
     </div>
@@ -72,16 +99,22 @@ function Builder({ open, c, org, me, people, onClose, toast }) {
   if (f.scope && !scopes.includes(f.scope)) scopes.push(f.scope);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const setT = (i, k, v) => setF({ ...f, tasks: f.tasks.map((t, j) => (j === i ? { ...t, [k]: v } : t)) });
+  // One "Who joins" choice: all agents, one branch, one team, or agents picked by hand (then the scope is all branches).
+  const PICK = '__pick';
+  const whoVal = who === 'some' ? PICK : f.scope;
+  const pickWho = (v) => { if (v === PICK) { setWho('some'); setF({ ...f, scope: 'All branches' }); } else { setWho('all'); setF({ ...f, scope: v }); } };
+  const whoLabel = (s) => (s === 'All branches' ? 'All agents' : s + ' only');
   const save = async (status) => {
     const tasks = f.tasks.map((t) => ({ ...t, t: String(t.t || '').trim() })).filter((t) => t.t);
     if (!f.name.trim()) { setErr('Give the challenge a name.'); return; }
     if (!tasks.length) { setErr('Add at least one task.'); return; }
     if (f.end < f.start) { setErr('The end date is before the start date.'); return; }
+    if (who !== 'some' && !f.scope) { setErr('Choose who joins.'); return; }
     const agents = who === 'some' ? f.agents : [];
-    if (who === 'some' && !agents.length) { setErr('Pick at least one agent, or choose "Everyone in the scope".'); return; }
+    if (who === 'some' && !agents.length) { setErr('Pick at least one agent, or choose "All agents" in Who joins.'); return; }
     setBusy(true);
     try {
-      await saveChallenge(me, c, { ...f, name: f.name.trim(), reward: f.reward.trim(), tasks, status, agents });
+      await saveChallenge(me, c, { ...f, scope: who === 'some' ? 'All branches' : f.scope, name: f.name.trim(), reward: f.reward.trim(), tasks, status, agents });
       kept.current = f.poster;
       if (base.poster && base.poster !== f.poster) removePhoto(base.poster);
       close();
@@ -89,19 +122,20 @@ function Builder({ open, c, org, me, people, onClose, toast }) {
     } catch (e) { setErr(failMsg(e)); setBusy(false); }
   };
   return (
-    <Modal open={open} onClose={close} size="wide" label={isNew ? 'New challenge' : 'Edit challenge'}>
+    <Modal open={open} onClose={close} size="xwide" label={isNew ? 'New challenge' : 'Edit challenge'}>
       <h3>{isNew ? 'New challenge' : 'Edit challenge'}</h3>
-      <label className="field" htmlFor="cName">Challenge name<input id="cName" maxLength={80} value={f.name} onChange={set('name')} placeholder="e.g. December Listing Sprint" /></label>
-      <div className="grid g2"><label className="field" htmlFor="cStart">Starts<input id="cStart" type="date" value={f.start} onChange={set('start')} /></label><label className="field" htmlFor="cEnd">Ends<input id="cEnd" type="date" value={f.end} onChange={set('end')} /></label></div>
-      <div className="grid g2">
-        <label className="field" htmlFor="cScope">Who joins<select id="cScope" value={f.scope} onChange={set('scope')}>{scopes.map((s) => <option key={s}>{s}</option>)}</select></label>
-        <label className="field" htmlFor="cReward">Reward<input id="cReward" maxLength={120} value={f.reward} onChange={set('reward')} placeholder="e.g. Top 10 win a Hatyai trip" /></label>
-      </div>
-      <div className="grid g2">
-        <label className="field" htmlFor="cWho">Agents<select id="cWho" value={who} onChange={(e) => setWho(e.target.value)}><option value="all">Everyone in the scope</option><option value="some">Only agents I pick</option></select></label>
+      <div className="cbf">
+      <label className="field cbname" htmlFor="cName">Challenge name<input id="cName" maxLength={80} value={f.name} onChange={set('name')} placeholder="e.g. December Listing Sprint" /></label>
+      <label className="field" htmlFor="cStart">Starts<input id="cStart" type="date" value={f.start} onChange={set('start')} /></label><label className="field" htmlFor="cEnd">Ends<input id="cEnd" type="date" value={f.end} onChange={set('end')} /></label>
+        <label className="field" htmlFor="cScope">Who joins<select id="cScope" value={whoVal} onChange={(e) => pickWho(e.target.value)}>
+          {scopes.map((x) => <option key={x} value={x}>{whoLabel(x)}</option>)}
+          <option value={PICK}>Only agents I pick (by branch, team or name)</option>
+        </select></label>
         <label className="field" htmlFor="cMust">Optional or mandatory<select id="cMust" value={f.must ? 'm' : 'o'} onChange={(e) => setF({ ...f, must: e.target.value === 'm' })}><option value="o">Optional</option><option value="m">Mandatory</option></select></label>
+        <label className="field cbreward" htmlFor="cReward">Reward<input id="cReward" maxLength={120} value={f.reward} onChange={set('reward')} placeholder="e.g. Top 10 win a Hatyai trip" /></label>
       </div>
-      {who === 'some' && <AgentPicker people={people} scope={f.scope} picked={f.agents} onChange={(agents) => setF({ ...f, agents })} />}
+      {who === 'some' && <AgentPicker people={people} scope="All branches" picked={f.agents} onChange={(agents) => setF({ ...f, agents })} />}
+      <p className="small muted" style={{ margin: 0 }}>Everyone can see a live challenge. Only the agents in &quot;Who joins&quot; can take part; others see it as view only.</p>
       <div className="field">Poster (optional, JPG or PNG, up to {POSTER_MB} MB)
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           {f.poster ? <div id="cPosterPrev" style={{ width: 120, borderRadius: 8, overflow: 'hidden', border: '1px solid var(--line)' }}><Photo id={f.poster} thumb alt="Challenge poster" className="poster-img" /></div> : <span className="small muted">No poster</span>}
@@ -172,7 +206,7 @@ export default function Page() {
     try { await setChallengeStatus(c, st); toast(st === 'Live' ? c.name + ' is live.' : c.name + ' has ended.'); } catch (e) { toast(failMsg(e)); }
   };
   const joined = (c) => new Set(points.filter((p) => p.c === c.id).map((p) => p.a)).size;
-  const forWho = (c) => (targeted(c) ? `${c.agents.length} picked agent${c.agents.length === 1 ? '' : 's'} · ${c.scope}` : c.scope);
+  const forWho = (c) => whoText(c);
 
   return (
     <>
