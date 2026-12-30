@@ -14,6 +14,7 @@ import { collection, deleteField, doc, getDoc, onSnapshot, query, setDoc, update
 import { db } from './firebase';
 import { useAuth } from './auth';
 import { buildPage, writePage } from './publicPage';
+import { today } from './dates';
 import { pullEnquiries } from './leads';
 import { useToast } from '@/components/Toast';
 import ProfileModal from '@/components/ProfileModal';
@@ -87,7 +88,8 @@ export function ProfileProvider({ children }) {
   // Name, role, team and branch come from HQ (users/{gmail}); copy them in when they change.
   useEffect(() => {
     if (!profile) return;
-    const want = { email: user.email, uid: user.uid, name: user.name, slug: user.slug, role: user.role, team: user.team, branch: user.branch };
+    // seen: the last day this person opened the app (counts as "active" for the HQ reminders, src/lib/reminders.js)
+    const want = { email: user.email, uid: user.uid, name: user.name, slug: user.slug, role: user.role, team: user.team, branch: user.branch, seen: today() };
     if (Object.keys(want).some((k) => profile[k] !== want[k])) saveProfile(user.email, want).catch((e) => console.error(e));
   }, [profile, user]);
 

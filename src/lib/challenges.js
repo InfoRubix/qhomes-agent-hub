@@ -1,7 +1,9 @@
 'use client';
 // Challenges, points, proof and leader verifications.
 //   challenges/{id}   { name, start, end, scope ('All branches' | '<branch> branch' | team name), reward,
-//                       status: 'Draft' | 'Live' | 'Ended', tasks: [{ t, type, pts, trig? }], by, at }
+//                       status: 'Draft' | 'Live' | 'Ended', tasks: [{ t, type, pts, trig? }], by, at,
+//                       agents: [gmail] (empty or missing = everyone in the scope; otherwise only these agents),
+//                       must: true = Mandatory, false/missing = Optional, poster: photo id (photos/{id}) or '' }
 //   points/{c}__{ti}__{gmail}        { a (gmail), aName, team, branch, c, ti, t, p, d, src, ref, at }
 //   submissions/{c}__{ti}__{gmail}   { a, aName, team, c, cName, ti, t, kind: 'link'|'upload', val, file?, note, pts,
 //                                      state: 'pending'|'approved'|'rejected', d, at }
@@ -24,7 +26,13 @@ export const ST_CHIP = { Live: 'good', Draft: 'info', Ended: 'navy' };
 export const keyOf = (c, ti, email) => `${c}__${ti}__${email}`;
 export const dayN = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
 export const scopesFor = (u) => ['All branches', u.branch ? u.branch + ' branch' : null, u.team || null].filter(Boolean);
-export const covers = (c, u) => scopesFor(u).includes(c.scope);
+// Who a challenge is for: the scope (all / branch / team) and, if HQ picked agents, only those agents.
+export const targeted = (c) => Array.isArray(c.agents) && c.agents.length > 0;
+export const covers = (c, u) => scopesFor(u).includes(c.scope) && (!targeted(c) || c.agents.includes(u.email || u.id));
+export const MUST = { true: ['Mandatory', 'bad'], false: ['Optional', 'info'] };
+export const mustChip = (c) => MUST[!!c.must];
+// Mandatory first, then newest.
+export const byMust = (a, b) => (b.must ? 1 : 0) - (a.must ? 1 : 0) || (b.at || 0) - (a.at || 0);
 export const trigOf = (t) => t.trig || (/co-broke/i.test(t.t) ? 'Co-broke approved' : /lesson/i.test(t.t) ? 'Lesson completed' : /listing/i.test(t.t) ? 'Listing published' : /deal/i.test(t.t) ? 'Deal closed' : '');
 
 const map = (s) => s.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -64,7 +72,7 @@ export function useTeamVerifs(team) {
   return list;
 }
 
-export const liveFor = (list, u) => (list || []).filter((c) => c.status === 'Live' && covers(c, u));
+export const liveFor = (list, u) => (list || []).filter((c) => c.status === 'Live' && covers(c, u)).sort(byMust);
 export const pointsIn = (pts, ids) => (pts || []).filter((p) => ids.includes(p.c)).reduce((s, p) => s + (p.p || 0), 0);
 export const hasPoint = (pts, c, ti, email) => (pts || []).some((p) => p.c === c && p.ti === ti && p.a === email);
 
@@ -84,7 +92,8 @@ export function boardFor(branch, people, points, challenges) {
 export function saveChallenge(me, c, data) {
   const id = c && c.id ? c.id : newId('c');
   const tasks = data.tasks.map((t) => { const o = { t: t.t, type: t.type, pts: Math.max(1, Math.round(+t.pts || 10)) }; if (t.type === 'auto') o.trig = t.trig || TRIGS[0]; return o; });
-  const rec = { name: data.name, start: data.start, end: data.end, scope: data.scope, reward: data.reward || '', status: data.status, tasks };
+  const rec = { name: data.name, start: data.start, end: data.end, scope: data.scope, reward: data.reward || '', status: data.status, tasks,
+    agents: Array.isArray(data.agents) ? data.agents : [], must: !!data.must, poster: data.poster || '' };
   if (!c || !c.id) Object.assign(rec, { by: me.email, at: Date.now() });
   return setDoc(doc(db, 'challenges', id), rec, { merge: true });
 }

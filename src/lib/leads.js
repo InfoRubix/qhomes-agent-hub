@@ -61,7 +61,7 @@ export async function pullEnquiries(user) {
     const e = d.data(), at = +e.at || Date.now();
     b.set(doc(db, 'leads', 'enq-' + d.id), {
       agent: user.email, agentName: user.name, d: dayOf(at), s: e.k === 'wa' ? 'WhatsApp' : 'Enquiry form',
-      l: String(e.l || 'QHomeProp page').slice(0, 120), who: String(e.n || (e.k === 'wa' ? 'WhatsApp visitor' : 'Buyer')).slice(0, 80),
+      l: String(e.l || 'QHomeProp page').slice(0, 120), who: String(e.n || (e.k === 'wa' ? 'WhatsApp visitor' : e.k === 'sell' ? 'Owner' : 'Buyer')).slice(0, 80),
       ph: String(e.p || '').slice(0, 30), m: String(e.m || '').slice(0, 800), st: 'New', fu: '', notes: [], at,
     });
     b.delete(d.ref);

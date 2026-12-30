@@ -39,10 +39,11 @@ export const NAV = {
       { href: '/admin/academy', label: 'Academy', icon: 'play' },
       { href: '/admin/challenges', label: 'Challenges', icon: 'qr' },
       { href: '/admin/attendance', label: 'Attendance', icon: 'pin' },
+      { href: '/admin/reminders', label: 'Reminders', icon: 'bell', badge: 'reminders' },
       { href: '/admin/qr', label: 'Venue QR', icon: 'qr' },
       { href: '/admin/awards', label: 'Awards', icon: 'idcard' },
       { href: '/admin/approvals', label: 'Approvals', icon: 'list' },
-      { href: '/admin/baju', label: 'Baju orders', icon: 'idcard' },
+      { href: '/admin/baju', label: 'Baju & cards', icon: 'idcard' },
     ] },
     { group: 'Calendar & rooms', items: [
       { href: '/takwim', label: 'Takwim', icon: 'cal' },
@@ -69,10 +70,11 @@ export const PAGES = {
   '/admin/academy': { title: 'Academy', sub: 'HQ admin', legacy: '#cms' },
   '/admin/challenges': { title: 'Challenges', sub: 'HQ admin', legacy: '#cms' },
   '/admin/attendance': { title: 'Attendance', sub: 'HQ admin', legacy: '#cms' },
+  '/admin/reminders': { title: 'Reminders', sub: 'HQ admin · inactive agents and Academy', legacy: '#cms' },
   '/admin/qr': { title: 'Venue QR', sub: 'HQ admin', legacy: '#cms' },
   '/admin/awards': { title: 'Awards', sub: 'HQ admin', legacy: '#cms' },
   '/admin/approvals': { title: 'Approvals', sub: 'HQ admin', legacy: '#cms' },
-  '/admin/baju': { title: 'Baju orders', sub: 'HQ admin', legacy: '#cms' },
+  '/admin/baju': { title: 'Baju & cards', sub: 'HQ admin · shirt options, baju orders, business cards', legacy: '#cms' },
 };
 
 export const pageInfo = (path, user) => {

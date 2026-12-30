@@ -2,7 +2,40 @@
 // /admin/teams: HQ sets up branches and teams. A team's leader is whoever has the Team leader role in it.
 import { useState } from 'react';
 import { useToast } from '@/components/Toast';
-import { saveOrg, useOrg, useUsers } from '@/lib/org';
+import { saveGrades, saveOrg, useOrg, useUsers } from '@/lib/org';
+import { gradesOf } from '@/lib/listings';
+
+// Listing grades. Not confirmed by the client yet, so HQ can change the options here.
+function Grades({ org, toast }) {
+  const list = gradesOf(org);
+  const [n, setN] = useState('');
+  const save = async (next, msg) => {
+    try { await saveGrades(next); toast(msg); } catch (e) { toast(e.code === 'permission-denied' ? 'Not allowed. The newest firestore.rules must be published.' : e.message); }
+  };
+  const add = () => {
+    const g = clean(n).slice(0, 20);
+    if (!g) { toast('Type the grade first, e.g. A.'); return; }
+    if (has(list, g)) { toast('That grade is already there.'); return; }
+    setN(''); save([...list, g], 'Grade ' + g + ' added.');
+  };
+  return (
+    <div className="card" id="gradeBox">
+      <div className="hd"><h3>Listing grades</h3><span className="chip warn">To confirm with QHomes</span></div>
+      <p className="small muted" style={{ marginTop: 0 }}>Agents pick one of these when adding a listing, and listings can be filtered by grade.</p>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} id="gradeList">
+        {list.map((g) => (
+          <span key={g} className="chip navy" data-gr={g} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>Grade {g}
+            {list.length > 1 && <button type="button" aria-label={'Remove grade ' + g} data-grdel={g} style={{ border: 0, background: 'none', cursor: 'pointer', color: 'inherit', padding: 0 }} onClick={() => save(list.filter((x) => x !== g), 'Grade ' + g + ' removed. Listings that had it keep it.')}>✕</button>}
+          </span>
+        ))}
+      </div>
+      <div className="accform" style={{ gridTemplateColumns: 'minmax(0,1fr) auto', marginTop: 12 }}>
+        <label className="field" htmlFor="grN">New grade<input id="grN" maxLength={20} value={n} onChange={(e) => setN(e.target.value)} placeholder="e.g. D or Premium" /></label>
+        <button type="button" className="btn primary" id="grAdd" onClick={add}>Add grade</button>
+      </div>
+    </div>
+  );
+}
 
 const clean = (s) => s.trim().replace(/\s+/g, ' ');
 const has = (arr, n) => arr.some((x) => x.toLowerCase() === n.toLowerCase());
@@ -85,6 +118,7 @@ export default function TeamsPage() {
         </div>
       </div>
     </div>
+    <Grades org={org} toast={toast} />
     <p className="small muted" style={{ margin: 0 }}>Set up branches and teams first, then add people in Agents. A team&apos;s leader is the person you give the Team leader role in that team. Company details are still edited in the old version for now.</p>
   </>);
 }

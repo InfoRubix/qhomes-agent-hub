@@ -9,6 +9,7 @@ import { useOrg, useUsers } from '@/lib/org';
 import { covers, useChallenges, usePendingSubs, usePoints } from '@/lib/challenges';
 import { attStats, useAllAttendance, useEvents } from '@/lib/attendance';
 import { useAllProgress } from '@/lib/team';
+import { ACADEMY_DAYS, INACTIVE_DAYS, openReminders, useHqReminders } from '@/lib/reminders';
 import { ATTC, CATS, HC, METRIC, barCfg, buckets, catOf, delta, inR, lineCfg, pctTxt, perTxt, prevOf, series } from '@/lib/dash';
 import Header, { Fsel, usePeriod } from './Header';
 import { ChartBox, Donut, Empty, GoLink, Kpi, Panel, Seg, metricOpts } from './parts';
@@ -21,6 +22,7 @@ export default function HQDash() {
   const [f, setF] = useState({ branch: 'all', team: 'all', agent: 'all' });
   const [ht, setHt] = useState('listings');
   const [lg, setLg] = useState('month');
+  const { list: rem } = useHqReminders(true);
   const { list: users } = useUsers();
   const { listings, loading } = useListings();
   const pendL = usePendingListings();
@@ -77,6 +79,9 @@ export default function HQDash() {
 
   const notes = [];
   if (appr) notes.push({ t: `${appr} item${appr > 1 ? 's' : ''} waiting for approval`, href: '/admin/approvals' });
+  const remOpen = openReminders(rem), remIn = remOpen.filter((x) => x.kind === 'inactive').length, remAc = remOpen.filter((x) => x.kind === 'academy').length;
+  if (remIn) notes.push({ t: `${remIn} agent${remIn > 1 ? 's' : ''} inactive for ${INACTIVE_DAYS}+ days`, href: '/admin/reminders' });
+  if (remAc) notes.push({ t: `${remAc} agent${remAc > 1 ? 's have' : ' has'} not watched the Academy for ${ACADEMY_DAYS}+ days`, href: '/admin/reminders' });
   if (subs.length) notes.push({ t: `${subs.length} challenge proof${subs.length > 1 ? 's' : ''} to review`, href: '/admin/challenges' });
   const noTeam = people.filter((a) => !a.team).length;
   if (noTeam) notes.push({ t: `${noTeam} person${noTeam > 1 ? 's have' : ' has'} no team yet`, href: '/admin/agents' });
@@ -93,6 +98,12 @@ export default function HQDash() {
     <>
       <Header first="HQ team" roleLbl={'HQ admin · ' + lbl} notes={notes} period={period} setPeriod={setPeriod} filters={filters}
         note="Branch, team and agent filters change every card and chart. Team comparison charts show all teams in the selected branch." />
+      {remOpen.length > 0 && (
+        <div className="card" id="hqRemind" style={{ display: 'flex', gap: 12, alignItems: 'center', borderColor: 'var(--warn)', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, minWidth: 220 }}><b>Reminders</b><div className="small">{[remIn && `${remIn} inactive for ${INACTIVE_DAYS}+ days (ask their team leader why)`, remAc && `${remAc} not watching the Academy for ${ACADEMY_DAYS}+ days`].filter(Boolean).join(' · ')}</div></span>
+          <GoLink cls="btn sm primary" href="/admin/reminders">Open reminders</GoLink>
+        </div>
+      )}
       <div className="kpis k3" id="kpis">
         <Kpi id="kAll" href="/admin/agents" icon="team" title="Total registered agents" now value={all.length} sub={joined.length ? `${joined.length} joined ${per}` : `No new agents ${per}`} />
         <Kpi id="kAct" href="/admin/agents" icon="userok" tone="good" title="Active agents" now value={act.length} sub={all.length ? `${Math.round(act.length / all.length * 100)}% of registered · ${act.filter((a) => a.status === 'Onboarding').length} onboarding` : 'No agents in this filter'} />

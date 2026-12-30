@@ -31,6 +31,7 @@ function toUser(email, data, fbUser) {
     team: data.team || '',
     branch: data.branch || '',
     status: data.status || 'Active',
+    joined: data.joined || '',
     suspension: data.susp || null, // { d: date, why: reason } when HQ suspends someone
   };
 }

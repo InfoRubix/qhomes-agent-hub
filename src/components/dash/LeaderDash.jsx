@@ -8,7 +8,7 @@ import { useAcademy, academyPercent } from '@/lib/academy';
 import { useOrg } from '@/lib/org';
 import { useTeamRequests } from '@/lib/requests';
 import { fmtDate } from '@/lib/dates';
-import { covers, hasPoint, useChallenges, usePoints, useTeamVerifs } from '@/lib/challenges';
+import { byMust, covers, hasPoint, useChallenges, usePoints, useTeamVerifs } from '@/lib/challenges';
 import { attStats, atRisk, useEvents, useTeamAttendance } from '@/lib/attendance';
 import { useLeadsOf, useProgressOf, useTeamUsers } from '@/lib/team';
 import { METRIC, barCfg, buckets, delta, inR, lineCfg, pctTxt, perTxt, prevOf, seriesV } from '@/lib/dash';
@@ -58,13 +58,13 @@ export default function LeaderDash({ user }) {
   const total = (e, m) => items(new Set([e]), m, r).reduce((s, i) => s + i.v, 0);
   const b = buckets(r), tpItems = items(inSc, tp, r);
   const indiv = team.map((m) => [m, total(m.email, ia)]).sort((x, y) => y[1] - x[1]);
-  const lives = chs.filter((c) => c.status === 'Live' && team.some((m) => covers(c, m)));
+  const lives = chs.filter((c) => c.status === 'Live' && team.some((m) => covers(c, m))).sort(byMust);
   let cd = 0, ct = 0;
   const chRows = lives.map((c) => {
     const el = sc.filter((m) => isActive(m) && covers(c, m));
     const d = el.reduce((s, m) => s + (c.tasks || []).filter((t, ti) => hasPoint(points, c.id, ti, m.email)).length, 0), t = el.length * (c.tasks || []).length;
     cd += d; ct += t;
-    return <ProgRow key={c.id} name={c.name} done={d} total={t} extra={`${el.length} agent${el.length === 1 ? '' : 's'} × ${(c.tasks || []).length} tasks · ends ${fmtDate(c.end)}`} />;
+    return <ProgRow key={c.id} name={c.name} must={c.must} done={d} total={t} extra={`${el.length} agent${el.length === 1 ? '' : 's'} × ${(c.tasks || []).length} tasks · ends ${fmtDate(c.end)}`} />;
   });
   const top = act.map((m) => ({ key: m.email, name: m.name, sub: m.status === 'Onboarding' ? 'Onboarding' : m.role === 'leader' ? 'Team leader' : 'Agent', v: total(m.email, 'points') })).sort((x, y) => y.v - x.v || x.name.localeCompare(y.name));
   const cards = reqs.filter((x) => x.kind === 'card' && x.status === 'pending').length, baju = reqs.filter((x) => x.kind === 'baju' && x.st === 0).length;

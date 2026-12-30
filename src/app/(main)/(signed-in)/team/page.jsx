@@ -6,6 +6,7 @@ import Modal from '@/components/Modal';
 import ScanModal from '@/components/ScanModal';
 import VenueQr from '@/components/VenueQr';
 import { useToast } from '@/components/Toast';
+import ProgramAttendance from '@/components/ProgramAttendance';
 import { useAuth } from '@/lib/auth';
 import { useOrg } from '@/lib/org';
 import { useListings } from '@/lib/listings';
@@ -198,6 +199,10 @@ export default function Page() {
         </ul>
       </div>
 
+      <div className="card" id="progBox">
+        <div className="hd"><h3>Program attendance</h3><span className="small muted">Your team · who came and who did not</span></div>
+        <ProgramAttendance events={events} att={att} people={members} team={user.team} />
+      </div>
       <div className="card" id="riskBox">
         <div className="hd"><h3>Needs attention</h3><span className={'chip num ' + (risk.length ? 'bad' : 'good')}>{risk.length}</span></div>
         <ul className="list-reset">

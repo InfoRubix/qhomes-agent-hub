@@ -2,6 +2,7 @@
 // /admin/attendance (HQ): attendance rules, and each team's attendance this quarter.
 import { useEffect, useState } from 'react';
 import { useToast } from '@/components/Toast';
+import ProgramAttendance from '@/components/ProgramAttendance';
 import { saveRules, useOrg, useUsers } from '@/lib/org';
 import { fmtDate, today } from '@/lib/dates';
 import { RULES0, atRisk, attStats, eidOf, quarterStart, useAllAttendance, useEvents, went } from '@/lib/attendance';
@@ -57,6 +58,10 @@ export default function Page() {
           )) : <tr><td colSpan={5} className="muted">No teams yet. Add them in Branches &amp; teams.</td></tr>}
         </tbody></table></div>
         <p className="small muted" style={{ margin: '10px 0 0' }}>Green meets the rule, red is below it. Late counts as attended; excused sessions are left out. A Monday counts once the session was held (someone checked in, or the venue QR was shown).</p>
+      </div>
+      <div className="card" id="progBox">
+        <div className="hd"><h3>Program attendance</h3><span className="small muted">Filter by team leader and venue</span></div>
+        <ProgramAttendance events={events} att={att} people={users} leaders={users.filter((u) => u.role === 'leader').map((u) => ({ email: u.email, name: u.name || u.email, team: u.team || '' })).sort((a, b) => a.name.localeCompare(b.name))} />
       </div>
     </>
   );

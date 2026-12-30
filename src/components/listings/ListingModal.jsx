@@ -5,13 +5,13 @@ import Modal from '../Modal';
 import Photo from '../Photo';
 import { savePhoto } from '@/lib/photos';
 import {
-  LIVE_STATUSES, LTYPES, LXTRA, NOROOMS, createListing, deleteListing, getOwnerContact, updateListing,
+  LCATS, LIVE_STATUSES, LTYPES, LXTRA, NOROOMS, createListing, deleteListing, getOwnerContact, updateListing,
 } from '@/lib/listings';
 
 const digits = (v) => +String(v || '').replace(/[^\d]/g, '');
 const EMPTY = {
   title: '', area: '', type: 'Terrace', rent: false, price: '', beds: '', baths: '', sqft: '', land: '', tenure: '', furn: '',
-  ttl: '', bumi: '', occ: '', facing: '', mfee: '', cpark: '', floor: '', desc: '', cob: false, ph: [],
+  ttl: '', bumi: '', occ: '', facing: '', mfee: '', cpark: '', floor: '', desc: '', cob: false, ph: [], cat: 'Sell', grade: '',
 };
 
 function Sel({ id, label, opts, value, onChange }) {
@@ -31,7 +31,7 @@ function Inp({ id, label, value, onChange, ph, mode }) {
   );
 }
 
-export default function ListingModal({ open, listing, user, onClose, onDone }) {
+export default function ListingModal({ open, listing, user, grades = [], onClose, onDone }) {
   const ed = !!listing;
   const [f, setF] = useState(EMPTY);
   const [owner, setOwner] = useState({ name: '', phone: '' });
@@ -94,7 +94,7 @@ export default function ListingModal({ open, listing, user, onClose, onDone }) {
       title: t, area, type: f.type, rent: !!f.rent, price: p, beds: noRooms ? 0 : digits(f.beds), baths: noRooms ? 0 : digits(f.baths),
       sqft: sq, land: digits(f.land), tenure: f.tenure, furn: f.furn, mfee: digits(f.mfee), cpark: digits(f.cpark),
       floor: String(f.floor || '').trim(), desc: f.desc.trim(), cob: !!f.cob, ph: f.ph.slice(),
-      ttl: f.ttl, bumi: f.bumi, occ: f.occ, facing: f.facing,
+      ttl: f.ttl, bumi: f.bumi, occ: f.occ, facing: f.facing, cat: LCATS.includes(f.cat) ? f.cat : 'Sell', grade: f.grade || '',
     };
     const contact = { name: on, phone: op };
     setBusy(true); setErr('');
@@ -118,6 +118,10 @@ export default function ListingModal({ open, listing, user, onClose, onDone }) {
       <div className="lcols">
         <div className="lcol">
           <div className="lsec">The property</div>
+          <div className="grid g2">
+            <Sel id="nCat" label="Category" opts={LCATS} value={f.cat} onChange={set('cat')} />
+            <Sel id="nGr" label="Grade" opts={['', ...grades.filter((g) => g !== '')]} value={f.grade} onChange={set('grade')} />
+          </div>
           <Inp id="nT" label="Project or address *" value={f.title} onChange={set('title')} ph="e.g. Taman Bukit Mewah, Kajang" />
           <div className="grid g2">
             <Inp id="nA" label="Area *" value={f.area} onChange={set('area')} ph="e.g. Bangi" />

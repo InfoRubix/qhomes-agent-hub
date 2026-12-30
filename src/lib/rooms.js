@@ -1,15 +1,20 @@
 'use client';
 // Meeting rooms.
-//   rooms/{id}    { n: name, cap: people }                          HQ adds and removes rooms
-//   bookings/{id} { date, room, h: start hour 9-17, len: 1-3, who (gmail), whoName, why, in, at }
-// Anyone invited can see bookings and book a free slot in their own name; only the person who
-// booked (or HQ) can check in or cancel. Rules: firestore.rules.
+//   rooms/{id}    { n: name, cap: people, place }                   HQ adds, edits and removes rooms
+//   bookings/{id} { date, room, h: start hour 0-23, len: 1-MAX_LEN hours, who (gmail), whoName, why, in, at }
+//                 Open 24 hours, every day. A booking may run past midnight (h + len > 24).
+// Everyone invited can see rooms and bookings. Only team leaders and HQ can book, in their own name;
+// only the person who booked (or HQ) can check in or cancel. Rules: firestore.rules.
 import { useEffect, useState } from 'react';
 import { collection, deleteDoc, doc, onSnapshot, query, setDoc, updateDoc, where } from 'firebase/firestore';
 import { db } from './firebase';
 
-export const HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
-export const hourLabel = (h) => `${h > 12 ? h - 12 : h}:00 ${h >= 12 ? 'pm' : 'am'}`;
+export const HOURS = Array.from({ length: 24 }, (_, i) => i);
+export const MAX_LEN = 8;
+export const BOOK_DAYS = 7; // how many days ahead can be booked (today included)
+export const hourLabel = (h0) => { const h = ((h0 % 24) + 24) % 24; return `${h % 12 === 0 ? 12 : h % 12}:00 ${h >= 12 ? 'pm' : 'am'}${h0 >= 24 ? ' (next day)' : ''}`; };
+export const canBook = (user) => user.role === 'hq' || user.role === 'leader';
+export const placesOf = (rooms) => [...new Set((rooms || []).map((r) => r.place || '').filter(Boolean))].sort();
 const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 export function useRooms() {
@@ -30,11 +35,23 @@ export function useBookings(from) {
   return list;
 }
 
-export const addRoom = (n, cap) => setDoc(doc(db, 'rooms', newId('r')), { n, cap });
+export const addRoom = (n, cap, place) => setDoc(doc(db, 'rooms', newId('r')), { n, cap, place: place || '' });
+export const setRoomPlace = (r, place) => updateDoc(doc(db, 'rooms', r.id), { place: place || '' });
 export const removeRoom = (r) => deleteDoc(doc(db, 'rooms', r.id));
 
-export const clashes = (bookings, date, room, h, len) =>
-  bookings.some((o) => o.date === date && o.room === room && h < o.h + o.len && o.h < h + len);
+// Hours since a fixed day, so bookings on different days (and past midnight) can be compared.
+const dayNo = (d) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
+export const startOf = (b) => dayNo(b.date) * 24 + b.h;
+export const clashes = (bookings, date, room, h, len) => {
+  const a = dayNo(date) * 24 + h;
+  return bookings.some((o) => o.room === room && a < startOf(o) + o.len && startOf(o) < a + len);
+};
+// The part of a booking that falls on one day: { from, to } hours of that day (0-24), or null.
+export function partOn(b, date) {
+  const d0 = dayNo(date) * 24, s = startOf(b), e = s + b.len;
+  const from = Math.max(s, d0), to = Math.min(e, d0 + 24);
+  return from < to ? { from: from - d0, to: to - d0 } : null;
+}
 
 export function book(user, { date, room, h, len, why }) {
   return setDoc(doc(db, 'bookings', newId('b')), { date, room, h, len, why, who: user.email, whoName: user.name, in: false, at: Date.now() });

@@ -45,7 +45,7 @@ team is X's team.
 |---|---|---|---|
 | `users/{gmail}` | person: name, role, team, branch, status, joined, suspension | self, leaders, HQ | HQ only |
 | `profiles/{gmail}` | person: REN, phone, photo, bio (a new bio waits in `bioPending` for HQ), page slug, uid | registered | self (not the live bio), HQ |
-| `org/settings` | branches, teams, attendance rules, firm details | registered | HQ |
+| `org/settings` | branches, teams, attendance rules, firm details, shirt options, listing grades | registered | HQ |
 | `subjects/{id}`, `lessons/{id}` | academy subject / lesson | registered | HQ |
 | `progress/{gmail}` | lesson progress and quizzes passed | self, their leader, HQ | self, HQ |
 | `listings/{id}` | listing (`agent` = gmail). New ones wait for HQ; the agent can only move an approved one between Active / Booked / Sold | registered | agent, HQ |
@@ -62,11 +62,13 @@ team is X's team.
 | `venueCodes/{event}` | the secret behind the rotating QR | HQ/leader | HQ/leader |
 | (approvals) | not a collection: HQ Approvals lists listings with status "Pending approval" and profiles with a `bioPending` | | |
 | `programs/{id}` | Takwim entry | registered | HQ |
-| `rooms/{id}`, `bookings/{id}` | meeting room / booking | registered | rooms: HQ; bookings: owner, HQ |
-| `requests/{id}` | business card or baju order | owner, their leader, HQ | owner creates; leader/HQ update |
+| `rooms/{id}`, `bookings/{id}` | meeting room (with its place) / booking | registered | rooms: HQ; bookings: team leaders and HQ create, owner or HQ changes |
+| `requests/{id}` | business card request (one per request) or baju order | owner, their leader, HQ | owner creates (and edits a waiting card); leader/HQ update |
 | `public/{slug}` (+ `enq`) | public QHomeProp page (no Gmail, no owner details); `_firm` = company details | anyone; `enq`: that agent, HQ | that agent (uid in the page), HQ; anyone may send an `enq` |
 | `photos/{id}`, `files/{id}` | pictures and proof files | photos: anyone; files: registered | photos: uploader (`u` = uid) or HQ deletes |
 | `awards/{year}` | the year's award tables (from a CSV or from the deals) | registered | HQ |
+| `favs/{gmail}` | a person's private favourite listings | self | self |
+| `reminders/{kind}__{gmail}` | an "inactive" or "Academy" reminder that HQ marked as handled | HQ | HQ |
 | `nudges/{id}` | a reminder from a leader to one of their agents | that agent, the sender, HQ | leader (own team) or HQ creates; the agent marks it seen |
 
 ### Stage 3 notes
@@ -108,6 +110,40 @@ team is X's team.
 - Dashboards: HQ, leader and agent dashboards use the real data above.
 - The one-time copy also brings challenges, points, proof, verify requests, events, attendance,
   attendance rules and awards.
+
+### Minutes 3.2 and 3.5 (Priority 1, 30 Dec 2026)
+
+- Challenges: `agents` (picked agents; empty = everyone in the scope), `must` (Mandatory / Optional) and
+  `poster` (a photo id). The rules only accept points, proof and verify requests from picked agents.
+- Takwim programs can have several venues (`vs`). Each venue has its own rotating QR code
+  (`venueCodes/{event}` for the first venue, `venueCodes/{event}@{n}` for the others). A check-in saves the
+  venue (`vi`, `vn`) and the agent's team leader (`lead`, `leadName`).
+- `profiles/{gmail}.seen`: the last day the person opened the app.
+- Reminders (HQ menu → Reminders, and dashboard cards): agents inactive for 60 days and agents who have not
+  watched the Academy for 30 days. The numbers and what counts as "active" are in src/lib/reminders.js.
+
+### Minutes 3.4 to 3.8 (Priority 2, 30 Dec 2026)
+
+- Shirts: HQ sets the options in Baju & cards (`org/settings.shirts`: id, name, picture, sizes, price,
+  description). With none set, the old "QHomes Official Jersey" shows. A baju order saves `shirt`,
+  `shirtName` and `price`.
+- Business cards: one `requests` record per request (new ids `card…`; older ones stay `card-{gmail}`),
+  with `qty` (1-5 boxes of printed cards). The newest approved card is the live one. An agent can change
+  a card only while it waits; "Request more cards" starts a new record. HQ sees the full card history.
+  The preview always shows the QR, so it matches the printed card.
+- Listings: `cat` (Buy / Sell / Project / Other; a listing without one counts as Sell) and `grade`
+  (options in `org/settings.grades`, default A, B, C; HQ edits them in Branches & teams).
+- Favourites: `favs/{gmail}` `{ ids, at }`, read and written only by that person.
+- Co-broke: the "Request co-broke" button and flow are gone from the listings page. Old requests,
+  their answers, the "Open for co-broke" tab, deals with a co-broke partner and the cobroke rules are kept.
+- Public page: a "Interested? Let's talk!" footer leading to the listings and a new sell form
+  (`/p#slug/sell`). Enquiry and sell forms need the visitor's tick (`ok: true`); the rules refuse them
+  without it. Sell enquiries arrive as leads with the name "Owner" if none was given.
+- Takwim: All programs / My programs. "My programs" for HQ = programs they added; for a leader or agent =
+  their team's Manager's Programs plus programs they checked in to.
+- Meeting rooms: each room has a `place` (HQ sets it), with a place filter. Open 24 hours, up to 7 days
+  ahead, 1-8 hours a booking. A booking can run past midnight; the clash check uses real start and end
+  times (src/lib/rooms.js `clashes`). Only team leaders and HQ can book (the rules enforce it).
 
 ### QR check-in without a server
 

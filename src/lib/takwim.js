@@ -1,6 +1,7 @@
 'use client';
 // Takwim (programs calendar).
-//   programs/{id} { d: 'YYYY-MM-DD', t: name, k: 'QHomes' | 'Manager', v: venue, time, team (Manager only), by, at }
+//   programs/{id} { d: 'YYYY-MM-DD', t: name, k: 'QHomes' | 'Manager', v: venue(s) as text, vs: [venue] (one or more;
+//                   each venue gets its own QR on the day), time, team (Manager only), by, at }
 // QHomes Programs are added by HQ; a team leader adds Manager's Programs for their own team,
 // which only that team (and HQ) sees. Rules: firestore.rules.
 import { useEffect, useState } from 'react';
@@ -25,10 +26,16 @@ export const sees = (user, p) => user.role === 'hq' || p.k !== 'Manager' || !p.t
 export const canAdd = (user) => user.role === 'hq' || (user.role === 'leader' && !!user.team);
 export const canDelete = (user, p) => user.role === 'hq' || (user.role === 'leader' && p.k === 'Manager' && p.team === user.team);
 
-export function addProgram(user, { d, t, v, time }) {
+// The venues of a program (older programs have only the text `v`).
+export const MAX_VENUES = 10;
+export const venuesOf = (p) => (p && Array.isArray(p.vs) && p.vs.length ? p.vs : [(p && p.v) || 'Venue to be confirmed']);
+
+export function addProgram(user, { d, t, v, vs, time }) {
   const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const k = user.role === 'hq' ? 'QHomes' : 'Manager';
-  const p = { d, t, k, v: v || 'Venue to be confirmed', by: user.email, at: Date.now() };
+  const list = (vs && vs.length ? vs : [v]).map((x) => String(x || '').trim()).filter(Boolean).slice(0, MAX_VENUES);
+  const venues = list.length ? list : ['Venue to be confirmed'];
+  const p = { d, t, k, v: venues.join(' · '), vs: venues, by: user.email, at: Date.now() };
   if (time) p.time = time;
   if (k === 'Manager') p.team = user.team;
   return setDoc(doc(db, 'programs', id), p);

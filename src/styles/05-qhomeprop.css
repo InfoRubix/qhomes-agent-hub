@@ -10,3 +10,7 @@
 .wa{background:#25d366;color:#06351c;border:none}
 .zbody{padding:24px 32px 32px;display:flex;flex-direction:column;gap:20px}
 
+/* Public page: contact consent and the footer call-to-action */
+.consent{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.45;cursor:pointer}
+.consent input{margin-top:3px;flex:none;width:16px;height:16px}
+.pubcta{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-color:var(--gold);background:linear-gradient(135deg,#fffaf0,#fff)}

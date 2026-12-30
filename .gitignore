@@ -4,3 +4,7 @@ out/
 # Made by scripts/build-engine.mjs from src/engine/
 public/engine.js
 src/engine-version.js
+
+# Local secrets (never upload)
+.env
+.env.*

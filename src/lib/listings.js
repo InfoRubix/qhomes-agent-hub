@@ -2,7 +2,9 @@
 // Listings data.
 //   listings/{id}               { agent (gmail), agentName, status, date, hue, title, area, type, rent, price,
 //                                 beds, baths, sqft, land, tenure, furn, mfee, cpark, floor, desc, cob,
-//                                 ph: [photo ids], ttl, bumi, occ, facing, why? (HQ's reason when declined) }
+//                                 ph: [photo ids], ttl, bumi, occ, facing, why? (HQ's reason when declined),
+//                                 cat: 'Buy' | 'Sell' | 'Project' | 'Other' (older listings have none: counted as Sell),
+//                                 grade: one of org/settings.grades (HQ sets the options; '' = not graded) }
 //   listings/{id}/private/owner { name, phone }  the property owner. Only the listing agent and HQ can read it.
 // Status: 'Pending approval' → HQ approves ('Active') or declines ('Rejected').
 //         Active ↔ Booked ↔ Sold are set by the agent. A declined listing is fixed and sent again.
@@ -21,6 +23,12 @@ export const LXTRA = [
   ['occ', 'Occupancy', ['', 'Vacant', 'Tenanted', 'Owner-occupied']],
   ['facing', 'Facing', ['', 'North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west']],
 ];
+export const LCATS = ['Buy', 'Sell', 'Project', 'Other'];
+export const LCAT_CHIP = { Buy: 'info', Sell: 'navy', Project: 'gold', Other: 'grey' };
+export const catOf = (l) => (LCATS.includes(l.cat) ? l.cat : 'Sell');
+// Grades are not confirmed by the client yet: HQ edits the options (Branches & teams page).
+export const GRADES0 = ['A', 'B', 'C'];
+export const gradesOf = (org) => (org && Array.isArray(org.grades) && org.grades.length ? org.grades : GRADES0);
 export const LIST_STATUSES = ['All', 'Active', 'Pending approval', 'Booked', 'Sold', 'Rejected'];
 export const LIVE_STATUSES = ['Active', 'Booked', 'Sold'];
 export const STATUS_CHIP = { Active: 'good', 'Pending approval': 'warn', Booked: 'gold', Sold: 'info', Rejected: 'bad' };

@@ -20,8 +20,10 @@ const nowT = () => new Date().toLocaleTimeString('en-MY', { hour: 'numeric', min
 function SelfieModal({ e, user, onClose, toast }) {
   const [prev, setPrev] = useState('');
   const [busy, setBusy] = useState(false);
+  const [vi, setVi] = useState(0);
   const file = useRef(null);
-  useEffect(() => { setPrev(''); setBusy(false); }, [e]);
+  useEffect(() => { setPrev(''); setBusy(false); setVi(0); }, [e]);
+  const venues = e && e.vs && e.vs.length > 1 ? e.vs : null;
   const pick = (ev) => {
     const f = ev.target.files[0];
     if (!f) return;
@@ -35,7 +37,7 @@ function SelfieModal({ e, user, onClose, toast }) {
     setBusy(true);
     try {
       const id = await saveFile(f, user.name);
-      await checkInSelfie(user, e, id);
+      await checkInSelfie(user, e, id, vi);
       const n = await runAutoPoints(user).catch(() => 0);
       onClose();
       toast('Checked in with a selfie.' + (n ? ` +${n} challenge points.` : ''));
@@ -45,7 +47,8 @@ function SelfieModal({ e, user, onClose, toast }) {
     <Modal open={!!e} onClose={onClose} label="Selfie check-in">
       {e && <>
         <h3>Selfie check-in</h3>
-        <p className="muted small" style={{ margin: 0 }}>{e.t} · {e.dl} · {e.v}</p>
+        <p className="muted small" style={{ margin: 0 }}>{e.t} · {e.dl}{venues ? '' : ' · ' + e.v}</p>
+        {venues && <label className="field" htmlFor="sfVenue">Which venue are you at?<select id="sfVenue" value={vi} onChange={(x) => setVi(+x.target.value)}>{venues.map((n, i) => <option key={i} value={i}>{n}</option>)}</select></label>}
         <label className="field" htmlFor="sfFile">Take a selfie<input type="file" id="sfFile" accept="image/*" capture="user" ref={file} onChange={pick} /></label>
         <div id="sfPrev" className="sfprev">{prev ? <img src={prev} alt="Your selfie" /> : <span className="muted small">Your photo shows here</span>}</div>
         <div className="small"><span className="chip info">Time</span> <span className="num">{nowT()}</span></div>

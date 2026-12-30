@@ -12,6 +12,7 @@ import { useDirectory } from '@/lib/profile';
 import { useAcademy, useProgress, academyPercent, isDone, recOf } from '@/lib/academy';
 import { usePrograms } from '@/lib/takwim';
 import { fmtDate, relDay, today } from '@/lib/dates';
+import { ACADEMY_DAYS, academyIdleDays } from '@/lib/reminders';
 import { boardFor, hasPoint, liveFor, runAutoPoints, useChallenges, useMySubs, usePoints } from '@/lib/challenges';
 import { attStats, upcoming, useEvents, useMyAttendance } from '@/lib/attendance';
 import { seenNudge, useMyNudges } from '@/lib/team';
@@ -78,10 +79,13 @@ export default function AgentDash({ user }) {
   const notes = [];
   if (waiting.length) notes.push({ t: `${waiting.length} co-broke request${waiting.length > 1 ? 's are' : ' is'} waiting for your reply`, href: '/listings' });
   cob.outgoing.filter((x) => x.state === 'countered').forEach((x) => notes.push({ t: `${x.ownerName || 'The listing agent'} sent a counter offer on ${x.listing}`, href: '/listings' }));
+  lives.filter((c) => c.must && (c.tasks || []).some((t, ti) => !hasPoint(points, c.id, ti, user.email))).forEach((c) => notes.push({ t: `Mandatory challenge: ${c.name}, ends ${fmtDate(c.end)}`, href: '/challenges' }));
   if (pen.length) notes.push({ t: `${pen.length} of your listing${pen.length > 1 ? 's are' : ' is'} waiting for HQ approval`, href: '/listings' });
   subs.filter((s) => s.state === 'rejected').forEach((s) => notes.push({ t: `HQ rejected your proof for "${s.t}". Resubmit it.`, href: '/challenges' }));
   const openNow = up.find((e) => !e.done && e.open);
   if (openNow) notes.push({ t: `Check in for ${openNow.t}, ${openNow.dl}`, href: '/attendance' });
+  const acIdle = tot ? academyIdleDays(user, progress) : null;
+  if (acIdle != null) notes.push({ t: `You have not watched an Academy lesson for ${acIdle} days`, href: '/academy' });
   unseen.forEach((n) => notes.push({ t: `Reminder from ${n.fromName}: ${n.msg}`, href: '/dashboard' }));
 
   return (
@@ -93,6 +97,13 @@ export default function AgentDash({ user }) {
           <button type="button" className="btn sm" onClick={() => seenNudge(n).catch(() => {})}>Got it</button>
         </div>
       ))}
+      {acIdle != null && (
+        <div className="card" id="acRemind" style={{ display: 'flex', gap: 12, alignItems: 'center', borderColor: 'var(--warn)', flexWrap: 'wrap' }}>
+          <span className="ki warn" aria-hidden="true" style={{ width: 22, height: 22, display: 'block' }}><Icon name="play" /></span>
+          <span style={{ flex: 1, minWidth: 200 }}><b>Time for the Academy</b><div className="small">You have not watched a lesson for {acIdle} days. Agents are asked to keep learning at least every {ACADEMY_DAYS} days.</div></span>
+          <GoLink cls="btn sm primary" href="/academy">{cur ? 'Continue: ' + cur.t : 'Open the Academy'}</GoLink>
+        </div>
+      )}
       <Header first={user.first} roleLbl={['Agent', user.team, user.branch && user.branch + ' branch'].filter(Boolean).join(' · ')} notes={notes} period={period} setPeriod={setPeriod}
         note="Your own figures. The ranking compares you with agents in your branch." />
       <div className="kpis" id="kpis">
@@ -124,7 +135,7 @@ export default function AgentDash({ user }) {
         </div>
         <div className="acol">
           <Panel title="Challenge progress" sub="Live challenges · tasks you have completed" extra={<GoLink href="/challenges">Open challenges</GoLink>} id="pCh">
-            {lives.length ? lives.map((c) => <ProgRow key={c.id} name={c.name} done={(c.tasks || []).filter((t, ti) => hasPoint(points, c.id, ti, user.email)).length} total={(c.tasks || []).length}
+            {lives.length ? lives.map((c) => <ProgRow key={c.id} name={c.name} must={c.must} done={(c.tasks || []).filter((t, ti) => hasPoint(points, c.id, ti, user.email)).length} total={(c.tasks || []).length}
               extra={`${myPts.filter((x) => x.c === c.id).reduce((s, x) => s + (x.p || 0), 0)} points earned · ends ${fmtDate(c.end)}`} />) : <Empty msg="There is no live challenge for you right now." />}
           </Panel>
           <Panel title="Personal ranking" sub={`Live challenge points · ${user.branch || 'no'} branch`} extra={<GoLink href="/challenges">Full leaderboard</GoLink>}>

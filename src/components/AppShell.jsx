@@ -8,6 +8,7 @@ import Icon from './Icon';
 import Logo from './Logo';
 import { useAuth } from '@/lib/auth';
 import { NAV, ROLE_LABEL, pageInfo } from '@/lib/nav';
+import { openReminders, useHqReminders } from '@/lib/reminders';
 
 function whoLine(user) {
   if (user.role === 'hq') return 'HQ admin · All branches';
@@ -18,6 +19,8 @@ function whoLine(user) {
 export default function AppShell({ children }) {
   const { user, signOut } = useAuth();
   const path = usePathname();
+  const { list: rem } = useHqReminders(user && user.role === 'hq');
+  const badges = { reminders: openReminders(rem).length };
   const [menuOpen, setMenuOpen] = useState(false);
   const info = pageInfo(path, user);
 
@@ -51,6 +54,7 @@ export default function AppShell({ children }) {
               <Link key={it.href} href={it.href} className={'nav' + (path === it.href ? ' on' : '')}>
                 <Icon name={it.icon} />
                 <span>{it.label}</span>
+                {it.badge && badges[it.badge] > 0 && <span className="tpill num" data-badge={it.badge} style={{ marginLeft: 'auto' }}>{badges[it.badge]}</span>}
               </Link>
             ))}
           </div>

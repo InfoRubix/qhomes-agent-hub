@@ -5,10 +5,10 @@ import Modal from '../Modal';
 import Gallery from './Gallery';
 import { FactList } from './Facts';
 import { fmtDate } from '@/lib/dates';
-import { STATUS_CHIP, getOwnerContact, psfOf, rm } from '@/lib/listings';
+import { LCAT_CHIP, STATUS_CHIP, catOf, getOwnerContact, psfOf, rm } from '@/lib/listings';
 import { firmLine } from '@/lib/publicPage';
 
-export default function ListingView({ l, user, mine, canCobroke, agentRen, firm, onClose, onEdit, onShare, onCobroke }) {
+export default function ListingView({ l, user, mine, canCobroke, agentRen, firm, onClose, onEdit, onShare, onCobroke, fav, onFav }) {
   const [owner, setOwner] = useState(null);
   const hq = user.role === 'hq';
   useEffect(() => {
@@ -25,7 +25,11 @@ export default function ListingView({ l, user, mine, canCobroke, agentRen, firm,
           <div className="price num" style={{ fontSize: 24 }}>{rm(l.price, l.rent)}</div>
           {!!p && <div className="small muted num">RM{p.toLocaleString()} per sq ft</div>}
         </div>
-        <span className={'chip ' + (STATUS_CHIP[l.status] || 'navy')}>{l.status}</span>
+        <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          <span className={'chip ' + LCAT_CHIP[catOf(l)]}>{catOf(l)}</span>
+          {l.grade && <span className="chip navy">Grade {l.grade}</span>}
+          <span className={'chip ' + (STATUS_CHIP[l.status] || 'navy')}>{l.status}</span>
+        </span>
       </div>
       <h3 style={{ margin: 0 }}>{l.title}</h3>
       {l.desc && <p style={{ margin: 0, whiteSpace: 'pre-line' }}>{l.desc}</p>}
@@ -43,6 +47,7 @@ export default function ListingView({ l, user, mine, canCobroke, agentRen, firm,
         {mine && <button type="button" className="btn" onClick={onEdit}>Edit</button>}
         {mine && l.status === 'Active' && <button type="button" className="btn" onClick={onShare}>Share with a client</button>}
         {canCobroke && <button type="button" className="btn" onClick={onCobroke}>Request co-broke</button>}
+        {onFav && <button type="button" className="btn" id="lvFav" aria-pressed={!!fav} onClick={onFav}>{fav ? '♥ Saved to favourites' : '♡ Add to favourites'}</button>}
         <button type="button" className="btn primary" data-close>Close</button>
       </div>
     </Modal>

@@ -73,12 +73,13 @@ export function Donut({ items, label, center, id }) {
   );
 }
 
-export function ProgRow({ name, done, total, extra }) {
-  if (!total) return <div className="pgrow"><div className="pgh"><b>{name}</b><span className="muted">No tasks to count</span></div></div>;
+export function ProgRow({ name, done, total, extra, must }) {
+  const tag = must ? <span className="chip bad" style={{ marginLeft: 6 }} data-must>Mandatory</span> : null;
+  if (!total) return <div className="pgrow"><div className="pgh"><b>{name}{tag}</b><span className="muted">No tasks to count</span></div></div>;
   const pc = Math.round(done / total * 100);
   return (
     <div className="pgrow">
-      <div className="pgh"><b>{name}</b><span className="num">{done} of {total} tasks · <b>{pc}%</b></span></div>
+      <div className="pgh"><b>{name}{tag}</b><span className="num">{done} of {total} tasks · <b>{pc}%</b></span></div>
       <div className="bar good" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pc} aria-label={`${name} ${pc}% complete`}><i style={{ width: pc + '%' }} /></div>
       {extra && <div className="small muted" style={{ marginTop: 4 }}>{extra}</div>}
     </div>

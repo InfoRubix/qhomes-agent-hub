@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '@/components/Icon';
 import Modal from '@/components/Modal';
+import Photo from '@/components/Photo';
 import QrCanvas from '@/components/QrCanvas';
 import ScanModal from '@/components/ScanModal';
 import { useToast } from '@/components/Toast';
@@ -14,7 +15,7 @@ import { fmtDate, today } from '@/lib/dates';
 import { saveFile } from '@/lib/files';
 import { agentLink, checkInQR, parseCode } from '@/lib/attendance';
 import {
-  TYPE, askVerify, boardFor, dayN, hasPoint, liveFor, keyOf, runAutoPoints, sendProof,
+  TYPE, askVerify, boardFor, dayN, hasPoint, liveFor, keyOf, mustChip, runAutoPoints, sendProof,
   useChallenges, useMySubs, useMyVerifs, usePoints,
 } from '@/lib/challenges';
 
@@ -130,10 +131,12 @@ export default function Page() {
 
   return (
     <>
-      {live.length > 1 && <div className="tabs">{live.map((x, i) => <button type="button" key={x.id} className={'tab' + (x.id === c.id ? ' on' : '')} data-ch={i} onClick={() => setSel(i)}>{x.name}</button>)}</div>}
-      <div className="card" style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
+      {live.length > 1 && <div className="tabs">{live.map((x, i) => <button type="button" key={x.id} className={'tab' + (x.id === c.id ? ' on' : '')} data-ch={i} onClick={() => setSel(i)}>{x.must && <span className="chip bad" style={{ marginRight: 6 }}>Mandatory</span>}{x.name}</button>)}</div>}
+      <div className="card chhero">
+        {c.poster && <div className="chposter" id="chPoster"><Photo id={c.poster} alt={c.name + ' poster'} /></div>}
         <div style={{ flex: 1, minWidth: 240 }}>
-          <h2 style={{ fontSize: 22 }} id="chName">{c.name}</h2>
+          <span className={'chip ' + mustChip(c)[1]} id="chMust">{mustChip(c)[0]}</span>
+          <h2 style={{ fontSize: 22, marginTop: 6 }} id="chName">{c.name}</h2>
           <div className="muted small">{day > 0 ? `Day ${day} of ${total}` : `Starts ${fmtDate(c.start)}`} · ends {fmtDate(c.end)}{c.reward ? ' · ' + c.reward : ''}</div>
           <div className="bar gold" style={{ marginTop: 10, maxWidth: 420 }}><i style={{ width: (day / total * 100) + '%' }} /></div>
         </div>

@@ -142,18 +142,19 @@ service cloud.firestore {
                         && resource.data.team == get(myProfile()).data.team);
     }
 
-    // rooms/{id}: office meeting rooms, HQ only. bookings/{id}: anyone invited books in their
-    // own name (9 am to 6 pm, 1-3 hours); only that person (or HQ) checks in or cancels.
+    // rooms/{id}: office meeting rooms (name, size, place), HQ only. bookings/{id}: team leaders
+    // (and HQ) book in their own name, any hour of the day (h 0-23, 1-8 hours, so a late booking
+    // can run past midnight); only that person (or HQ) checks in or cancels. Agents can only look.
     match /rooms/{id} {
       allow read: if registered();
       allow write: if isHQ();
     }
     match /bookings/{id} {
       allow read: if registered();
-      allow create: if isHQ() || (registered() && request.resource.data.who == myEmail()
+      allow create: if isHQ() || (registered() && myRole() == 'leader' && request.resource.data.who == myEmail()
                     && request.resource.data.h is int && request.resource.data.len is int
-                    && request.resource.data.h >= 9 && request.resource.data.len >= 1 && request.resource.data.len <= 3
-                    && request.resource.data.h + request.resource.data.len <= 18
+                    && request.resource.data.h >= 0 && request.resource.data.h <= 23
+                    && request.resource.data.len >= 1 && request.resource.data.len <= 8
                     && request.resource.data.in == false
                     && exists(/databases/$(database)/documents/rooms/$(request.resource.data.room)));
       allow update: if isHQ() || (registered() && resource.data.who == myEmail()
@@ -161,8 +162,9 @@ service cloud.firestore {
       allow delete: if isHQ() || (registered() && resource.data.who == myEmail());
     }
 
-    // requests/{id}: business card (id card-{gmail}) and baju orders. The person, their team
-    // leader and HQ see them. The person sends (card waits as 'pending', baju starts at step 0);
+    // requests/{id}: business card and baju orders, one record per request (older cards use the id
+    // card-{gmail}). The person, their team leader and HQ see them. The person sends (a card waits as
+    // 'pending' and may be changed only while it waits; baju starts at step 0);
     // their leader approves the card and moves baju to 'Manager approved' / 'Sent to Media';
     // HQ (Media) moves baju on to Printing and Ready to collect.
     function myTeam() { return get(myProfile()).data.get('team', ''); }
@@ -172,14 +174,16 @@ service cloud.firestore {
       allow read: if registered() && (resource.data.who == myEmail() || isHQ() || leadsTeam(resource.data.team));
       allow create: if isHQ() || (registered() && request.resource.data.who == myEmail()
                     && request.resource.data.team == myTeam()
-                    && ((request.resource.data.kind == 'card' && id == 'card-' + myEmail() && request.resource.data.status == 'pending')
+                    && ((request.resource.data.kind == 'card' && request.resource.data.status == 'pending'
+                          && request.resource.data.get('qty', 1) is int && request.resource.data.get('qty', 1) >= 1 && request.resource.data.get('qty', 1) <= 5)
                       || (request.resource.data.kind == 'baju' && request.resource.data.st == 0
                           && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 5)));
       allow update: if isHQ()
-                    // the person edits their own card again: it goes back to waiting
-                    || (registered() && resource.data.kind == 'card' && resource.data.who == myEmail()
+                    // the person changes their own card while it still waits (an approved card stays as it was)
+                    || (registered() && resource.data.kind == 'card' && resource.data.who == myEmail() && resource.data.status == 'pending'
                         && request.resource.data.who == myEmail() && request.resource.data.team == myTeam()
-                        && request.resource.data.kind == 'card' && request.resource.data.status == 'pending')
+                        && request.resource.data.kind == 'card' && request.resource.data.status == 'pending'
+                        && request.resource.data.get('qty', 1) is int && request.resource.data.get('qty', 1) >= 1 && request.resource.data.get('qty', 1) <= 5)
                     || (leadsTeam(resource.data.team)
                         && resource.data.kind == 'card' && request.resource.data.status == 'approved' && reqOnly(['status']))
                     || (leadsTeam(resource.data.team) && resource.data.kind == 'baju' && reqOnly(['st'])
@@ -207,12 +211,15 @@ service cloud.firestore {
                             || (resource.data.get('uid', null) == null && resource.data.get('name', '') == get(myProfile()).data.name)));
       allow delete: if isHQ();
 
-      // Buyers' enquiries from the public page. Anyone can send one (small, fixed fields);
-      // only that agent (and HQ) can read them. The agent's app turns them into leads, then deletes them.
+      // Enquiries from the public page: a buyer's question ('form'), an owner who wants to sell ('sell'),
+      // or a WhatsApp tap ('wa'). Anyone can send one (small, fixed fields); a form or sell enquiry needs the
+      // visitor's tick that the agent may contact them (ok == true). Only that agent (and HQ) can read them.
+      // The agent's app turns them into leads, then deletes them.
       match /enq/{id} {
         allow create: if slug != '_firm'
-                      && request.resource.data.keys().hasOnly(['k','n','p','l','m','at'])
-                      && request.resource.data.k in ['form', 'wa']
+                      && request.resource.data.keys().hasOnly(['k','n','p','l','m','at','ok'])
+                      && request.resource.data.k in ['form', 'wa', 'sell']
+                      && (request.resource.data.k == 'wa' || request.resource.data.get('ok', false) == true)
                       && request.resource.data.get('n', '').size() <= 80
                       && request.resource.data.get('p', '').size() <= 30
                       && request.resource.data.get('l', '').size() <= 200
@@ -241,6 +248,9 @@ service cloud.firestore {
     function docOf(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
     function keyOk(id, r) { return r.ti is int && r.ti >= 0 && id == r.c + '__' + string(r.ti) + '__' + r.a; }
 
+    // A challenge with picked agents (agents: [gmail]) is only for those agents; none picked = everyone in its scope.
+    function forAgent(ch, email) { return ch.get('agents', []).size() == 0 || email in ch.get('agents', []); }
+
     // challenges/{id}: HQ makes and runs them; everyone invited reads them.
     match /challenges/{id} {
       allow read: if registered();
@@ -254,6 +264,7 @@ service cloud.firestore {
     function taskOf(r) { return get(docOf('challenges', r.c)).data.tasks[r.ti]; }
     function pointFits(id, r) {
       return keyOk(id, r) && get(docOf('challenges', r.c)).data.status == 'Live'
+        && forAgent(get(docOf('challenges', r.c)).data, r.a)
         && r.p == taskOf(r).pts && r.t == taskOf(r).t;
     }
     function selfProof(r) {
@@ -290,6 +301,7 @@ service cloud.firestore {
     function subFits(id, r) {
       return keyOk(id, r) && r.a == myEmail() && r.state == 'pending'
         && get(docOf('challenges', r.c)).data.status == 'Live'
+        && forAgent(get(docOf('challenges', r.c)).data, r.a)
         && taskOf(r).type in ['link', 'upload'] && r.kind == taskOf(r).type && r.pts == taskOf(r).pts;
     }
     match /submissions/{id} {
@@ -308,6 +320,7 @@ service cloud.firestore {
                     && request.resource.data.a == myEmail() && request.resource.data.st == 'pending'
                     && request.resource.data.team == myTeam()
                     && get(docOf('challenges', request.resource.data.c)).data.status == 'Live'
+                    && forAgent(get(docOf('challenges', request.resource.data.c)).data, myEmail())
                     && taskOf(request.resource.data).type in ['leader', 'venue']
                     && request.resource.data.p == taskOf(request.resource.data).pts);
       allow update: if isHQ() || (leadsTeam(resource.data.team) && isLeaderOf(resource.data.a)
@@ -322,7 +335,8 @@ service cloud.firestore {
       return e.d == myToday() && (
         (e.k == 'Monday' && id == e.d + '_monday' && (request.time + duration.value(8, 'h')).dayOfWeek() == 1)
         || (e.k in ['QHomes', 'Manager'] && e.prog is string && id == e.d + '_p_' + e.prog
-            && get(docOf('programs', e.prog)).data.d == e.d && get(docOf('programs', e.prog)).data.t == e.t));
+            && get(docOf('programs', e.prog)).data.d == e.d && get(docOf('programs', e.prog)).data.t == e.t
+            && (e.get('vs', []).size() <= 1 || e.vs == get(docOf('programs', e.prog)).data.get('vs', []))));
     }
     match /events/{id} {
       allow read: if registered();
@@ -332,10 +346,12 @@ service cloud.firestore {
                     || (registered() && eventToday(id, request.resource.data));
       allow update, delete: if isHQ();
     }
-    // venueCodes/{event id}: the secret inside the rotating venue QR. Only the screen showing it
-    // (HQ, or the leader for their own team's event) can read or change it.
+    // venueCodes/{event id} (venue 0) or {event id}@{n} (venue n of a program at several venues): the secret
+    // inside the rotating venue QR. Only the screen showing it (HQ, or the leader for their own team's event)
+    // can read or change it.
     function codeKeeper(id) {
-      return isHQ() || (registered() && myRole() == 'leader' && get(docOf('events', id)).data.get('team', '') == myTeam() && myTeam() != '');
+      let eid = id.split('@')[0];
+      return isHQ() || (registered() && myRole() == 'leader' && get(docOf('events', eid)).data.get('team', '') == myTeam() && myTeam() != '');
     }
     match /venueCodes/{id} {
       allow read, write: if codeKeeper(id);
@@ -345,13 +361,17 @@ service cloud.firestore {
     // only today, and only with the venue code on the screen now (or the one before it) or a selfie.
     // Their team leader marks their own team (present, late, absent, excused); HQ marks anyone.
     // The person, their team leader and HQ can see it.
+    // vi: which venue (0 when the event has one venue); its code must be the one for that venue.
     function checkinOk(id, r) {
       let ev = get(docOf('events', r.ev)).data;
+      let vi = r.get('vi', 0);
+      let cid = vi == 0 ? r.ev : r.ev + '@' + string(vi);
       return r.who == myEmail() && id == r.ev + '__' + myEmail() && r.wteam == myTeam()
         && r.m == 'P' && r.d == myToday() && ev.d == r.d && ev.k == r.k && ev.t == r.t
+        && vi is int && vi >= 0 && vi < ev.get('vs', ['']).size()
         && ((r.how is string && r.how.matches('Selfie.*') && r.pic is string && r.pic.size() > 0)
           || (r.code is string && r.code.size() > 0
-              && (r.code == get(docOf('venueCodes', r.ev)).data.code || r.code == get(docOf('venueCodes', r.ev)).data.prev)));
+              && (r.code == get(docOf('venueCodes', cid)).data.code || r.code == get(docOf('venueCodes', cid)).data.prev)));
     }
     match /attendance/{id} {
       allow read: if registered() && (resource.data.who == myEmail() || isHQ() || leadsTeam(resource.data.wteam));
@@ -378,6 +398,16 @@ service cloud.firestore {
                     && myRole() == 'leader' && isLeaderOf(request.resource.data.to));
       allow update: if registered() && resource.data.to == myEmail() && reqOnly(['seen']);
       allow delete: if isHQ() || (registered() && resource.data.from == myEmail());
+    }
+
+    // reminders/{kind}__{gmail}: HQ marks an "inactive" or "Academy" reminder as handled. HQ only.
+    match /reminders/{id} {
+      allow read, write: if isHQ();
+    }
+
+    // favs/{gmail}: an agent's favourite listings. Private to that agent.
+    match /favs/{email} {
+      allow read, write: if registered() && myEmail() == email;
     }
 
     // ---------- Old app (until stage 7) ----------

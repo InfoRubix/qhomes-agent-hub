@@ -45,3 +45,8 @@
 .field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600}
 .field textarea{min-height:70px;resize:vertical}
 
+/* Favourite button on a listing photo */
+.photo .favbtn{position:absolute;right:8px;top:8px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#c0392b;font-size:19px;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.18);z-index:1}
+.photo .favbtn.on{background:#fff}
+.favbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.favbar input{flex:1;min-width:200px}
