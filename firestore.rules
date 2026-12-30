@@ -17,6 +17,30 @@ service cloud.firestore {
       allow write: if isHQ();
     }
 
+    // ---------- New React app (see docs/REACT-MIGRATION.md) ----------
+    function myRole() { return get(myProfile()).data.role; }
+    function isLeaderOf(email) {
+      return registered() && myRole() == 'leader'
+        && get(/databases/$(database)/documents/users/$(email)).data.team == get(myProfile()).data.team;
+    }
+
+    // Academy subjects and lessons: everyone invited can read them, only HQ can change them.
+    match /subjects/{id} {
+      allow read: if registered();
+      allow write: if isHQ();
+    }
+    match /lessons/{id} {
+      allow read: if registered();
+      allow write: if isHQ();
+    }
+    // progress/{gmail}: one person's lesson progress. They save their own; their team leader
+    // and HQ can see it; HQ can also write it (used when copying data from the old app).
+    match /progress/{email} {
+      allow read: if registered() && (myEmail() == email || isHQ() || isLeaderOf(email));
+      allow write: if registered() && (myEmail() == email || isHQ());
+    }
+
+    // ---------- Old app (until stage 7) ----------
     // app/live: the REAL data. Only people HQ has added (a users document) can read and save it.
     match /app/live {
       allow read, write: if registered();

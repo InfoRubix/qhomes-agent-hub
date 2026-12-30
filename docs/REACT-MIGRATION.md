@@ -14,7 +14,7 @@ in the old app. When every screen is converted, `/legacy` and `src/engine/` are 
 | Stage | What gets converted | Status |
 |---|---|---|
 | 1 | Foundation: sign-in, roles, sidebar menu, header, phone menu, pop-ups, messages, suspended screen | **Done** |
-| 2 | Video Academy (agent) + Academy in HQ admin | To do |
+| 2 | Video Academy (agent) + Academy in HQ admin, with a one-click copy of the old Academy data | **Done** |
 | 3 | Listings and co-broke, leads, deals, QHomeProp page, public pages (`/p/…`) | To do |
 | 4 | Challenges, events and attendance, QR check-in and agent QR, Takwim, meeting rooms | To do |
 | 5 | Business card and baju, team leader screens | To do |
@@ -47,7 +47,7 @@ team is X's team.
 | `profiles/{gmail}` | person: REN, phone, bio, photo, page slug | registered | self, HQ |
 | `org/settings` | branches, teams, attendance rules, firm details | registered | HQ |
 | `subjects/{id}`, `lessons/{id}` | academy subject / lesson | registered | HQ |
-| `progress/{gmail}` | lesson progress and quizzes passed | self, leader, HQ | self |
+| `progress/{gmail}` | lesson progress and quizzes passed | self, their leader, HQ | self, HQ |
 | `listings/{id}` | listing (owner = gmail) | registered | owner, HQ |
 | `leads/{id}` | lead (agent = gmail) | agent, their leader, HQ | agent, HQ |
 | `cobroke/{id}` | co-broke request between two agents | the two agents, HQ | the two agents (fixed fields) |
