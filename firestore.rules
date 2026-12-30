@@ -12,8 +12,12 @@ service cloud.firestore {
 
     // users/{gmail address}: { name, role: 'agent' | 'leader' | 'hq' }
     // Only HQ can invite people or change roles.
+    // A team leader can also see the people in their own team.
     match /users/{email} {
-      allow read: if signedIn() && (myEmail() == email || isHQ());
+      allow read: if signedIn() && (myEmail() == email || isHQ()
+                    || (registered() && get(myProfile()).data.role == 'leader'
+                        && get(myProfile()).data.get('team', '') != ''
+                        && resource.data.get('team', '') == get(myProfile()).data.get('team', '')));
       allow write: if isHQ();
     }
 
@@ -226,6 +230,154 @@ service cloud.firestore {
                     && request.resource.data.d is string && request.resource.data.d.size() < 1048000
                     && request.resource.data.get('u', request.auth.uid) == request.auth.uid;
       allow delete: if isHQ() || (registered() && resource.data.get('u', '') == request.auth.uid);
+    }
+
+    // ---------- Challenges, points, events and attendance ----------
+    // Today's date in Malaysia (UTC+8) as 'YYYY-MM-DD'.
+    function myToday() {
+      let t = request.time + duration.value(8, 'h');
+      return string(t.year()) + '-' + (t.month() < 10 ? '0' : '') + string(t.month()) + '-' + (t.day() < 10 ? '0' : '') + string(t.day());
+    }
+    function docOf(col, id) { return /databases/$(database)/documents/$(col)/$(id); }
+    function keyOk(id, r) { return r.ti is int && r.ti >= 0 && id == r.c + '__' + string(r.ti) + '__' + r.a; }
+
+    // challenges/{id}: HQ makes and runs them; everyone invited reads them.
+    match /challenges/{id} {
+      allow read: if registered();
+      allow write: if isHQ();
+    }
+
+    // points/{challenge}__{task}__{gmail}: one task gives points once. Everyone invited reads them
+    // (leaderboards). Points must match the task, and the challenge must be live. They are given by
+    // HQ (proof approved), by the person's team leader (leader / venue tasks), or by the agent when
+    // the database shows it is done: their check-in (venue), or their lesson, listing, co-broke or deal (automatic).
+    function taskOf(r) { return get(docOf('challenges', r.c)).data.tasks[r.ti]; }
+    function pointFits(id, r) {
+      return keyOk(id, r) && get(docOf('challenges', r.c)).data.status == 'Live'
+        && r.p == taskOf(r).pts && r.t == taskOf(r).t;
+    }
+    function selfProof(r) {
+      let task = taskOf(r);
+      let ch = get(docOf('challenges', r.c)).data;
+      let trig = task.get('trig', '');
+      return r.a == myEmail() && r.ref is string && r.ref != '' && (
+        (task.type == 'venue' && get(docOf('attendance', r.ref)).data.who == myEmail()
+          && get(docOf('attendance', r.ref)).data.m in ['P', 'L']
+          && get(docOf('attendance', r.ref)).data.d >= ch.start && get(docOf('attendance', r.ref)).data.d <= ch.end)
+        || (task.type == 'auto' && trig == 'Lesson completed'
+          && get(docOf('progress', myEmail())).data.lessons[r.ref].prog >= 90)
+        || (task.type == 'auto' && trig == 'Listing published'
+          && get(docOf('listings', r.ref)).data.agent == myEmail()
+          && get(docOf('listings', r.ref)).data.status in ['Active', 'Booked', 'Sold'])
+        || (task.type == 'auto' && trig == 'Co-broke approved'
+          && get(docOf('cobroke', r.ref)).data.from == myEmail()
+          && get(docOf('cobroke', r.ref)).data.state == 'approved')
+        || (task.type == 'auto' && trig == 'Deal closed'
+          && get(docOf('deals', r.ref)).data.agent == myEmail()));
+    }
+    match /points/{id} {
+      allow read: if registered();
+      allow create: if isHQ()
+                    || (registered() && pointFits(id, request.resource.data)
+                        && ((myRole() == 'leader' && isLeaderOf(request.resource.data.a)
+                             && taskOf(request.resource.data).type in ['leader', 'venue'])
+                          || selfProof(request.resource.data)));
+      allow delete: if isHQ();
+    }
+
+    // submissions/{challenge}__{task}__{gmail}: a photo or link sent as proof. The agent sends it
+    // (and may send again after HQ rejects it); HQ approves or rejects.
+    function subFits(id, r) {
+      return keyOk(id, r) && r.a == myEmail() && r.state == 'pending'
+        && get(docOf('challenges', r.c)).data.status == 'Live'
+        && taskOf(r).type in ['link', 'upload'] && r.kind == taskOf(r).type && r.pts == taskOf(r).pts;
+    }
+    match /submissions/{id} {
+      allow read: if registered() && (resource.data.a == myEmail() || isHQ());
+      allow create: if isHQ() || (registered() && subFits(id, request.resource.data));
+      allow update: if isHQ() || (registered() && resource.data.a == myEmail() && resource.data.state == 'rejected'
+                                  && subFits(id, request.resource.data));
+      allow delete: if isHQ();
+    }
+
+    // verifications/{challenge}__{task}__{gmail}: the agent asks their team leader to verify a task;
+    // only that leader (or HQ) marks it verified.
+    match /verifications/{id} {
+      allow read: if registered() && (resource.data.a == myEmail() || isHQ() || leadsTeam(resource.data.team));
+      allow create: if isHQ() || (registered() && keyOk(id, request.resource.data)
+                    && request.resource.data.a == myEmail() && request.resource.data.st == 'pending'
+                    && request.resource.data.team == myTeam()
+                    && get(docOf('challenges', request.resource.data.c)).data.status == 'Live'
+                    && taskOf(request.resource.data).type in ['leader', 'venue']
+                    && request.resource.data.p == taskOf(request.resource.data).pts);
+      allow update: if isHQ() || (leadsTeam(resource.data.team) && isLeaderOf(resource.data.a)
+                    && reqOnly(['st', 'vd', 'by']) && request.resource.data.st == 'verified');
+      allow delete: if isHQ() || (registered() && resource.data.a == myEmail() && resource.data.st == 'pending');
+    }
+
+    // events/{id}: an event that took place (Monday circle, Takwim program, Friday gathering).
+    // HQ adds any; a team leader adds Friday / Manager events for their own team; on the day,
+    // anyone invited may add today's Monday circle (on a Monday) or today's Takwim program.
+    function eventToday(id, e) {
+      return e.d == myToday() && (
+        (e.k == 'Monday' && id == e.d + '_monday' && (request.time + duration.value(8, 'h')).dayOfWeek() == 1)
+        || (e.k in ['QHomes', 'Manager'] && e.prog is string && id == e.d + '_p_' + e.prog
+            && get(docOf('programs', e.prog)).data.d == e.d && get(docOf('programs', e.prog)).data.t == e.t));
+    }
+    match /events/{id} {
+      allow read: if registered();
+      allow create: if isHQ()
+                    || (registered() && myRole() == 'leader' && request.resource.data.k in ['Friday', 'Manager']
+                        && request.resource.data.team == myTeam() && myTeam() != '')
+                    || (registered() && eventToday(id, request.resource.data));
+      allow update, delete: if isHQ();
+    }
+    // venueCodes/{event id}: the secret inside the rotating venue QR. Only the screen showing it
+    // (HQ, or the leader for their own team's event) can read or change it.
+    function codeKeeper(id) {
+      return isHQ() || (registered() && myRole() == 'leader' && get(docOf('events', id)).data.get('team', '') == myTeam() && myTeam() != '');
+    }
+    match /venueCodes/{id} {
+      allow read, write: if codeKeeper(id);
+    }
+
+    // attendance/{event id}__{gmail}: one person at one event. The agent checks in only for themselves,
+    // only today, and only with the venue code on the screen now (or the one before it) or a selfie.
+    // Their team leader marks their own team (present, late, absent, excused); HQ marks anyone.
+    // The person, their team leader and HQ can see it.
+    function checkinOk(id, r) {
+      let ev = get(docOf('events', r.ev)).data;
+      return r.who == myEmail() && id == r.ev + '__' + myEmail() && r.wteam == myTeam()
+        && r.m == 'P' && r.d == myToday() && ev.d == r.d && ev.k == r.k && ev.t == r.t
+        && ((r.how is string && r.how.matches('Selfie.*') && r.pic is string && r.pic.size() > 0)
+          || (r.code is string && r.code.size() > 0
+              && (r.code == get(docOf('venueCodes', r.ev)).data.code || r.code == get(docOf('venueCodes', r.ev)).data.prev)));
+    }
+    match /attendance/{id} {
+      allow read: if registered() && (resource.data.who == myEmail() || isHQ() || leadsTeam(resource.data.wteam));
+      allow create: if isHQ()
+                    || (registered() && myRole() == 'leader' && isLeaderOf(request.resource.data.who) && request.resource.data.who != myEmail()
+                        && request.resource.data.wteam == myTeam() && request.resource.data.m in ['P', 'L', 'A', 'E']
+                        && id == request.resource.data.ev + '__' + request.resource.data.who)
+                    || (registered() && checkinOk(id, request.resource.data));
+      allow update: if isHQ() || (registered() && myRole() == 'leader' && leadsTeam(resource.data.wteam)
+                        && request.resource.data.m in ['P', 'L', 'A', 'E']
+                        && request.resource.data.who == resource.data.who && request.resource.data.wteam == resource.data.wteam);
+      allow delete: if isHQ() || (registered() && myRole() == 'leader' && leadsTeam(resource.data.wteam));
+    }
+
+    // awards/{year}: the yearly awards ranking. HQ only.
+    match /awards/{year} {
+      allow read, write: if isHQ();
+    }
+
+    // nudges/{id}: a reminder from a team leader to one of their agents. The agent marks it seen.
+    match /nudges/{id} {
+      allow read: if registered() && (resource.data.to == myEmail() || resource.data.from == myEmail() || isHQ());
+      allow create: if isHQ() || (registered() && request.resource.data.from == myEmail()
+                    && myRole() == 'leader' && isLeaderOf(request.resource.data.to));
+      allow update: if registered() && resource.data.to == myEmail() && reqOnly(['seen']);
+      allow delete: if isHQ() || (registered() && resource.data.from == myEmail());
     }
 
     // ---------- Old app (until stage 7) ----------

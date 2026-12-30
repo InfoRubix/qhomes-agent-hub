@@ -9,7 +9,7 @@ import { today } from './dates';
 
 export const ROLES = [['agent', 'Agent'], ['leader', 'Team leader'], ['hq', 'HQ admin']];
 export const roleLabel = (r) => (ROLES.find((x) => x[0] === r) || [0, r || '?'])[1];
-const EMPTY = { branches: [], teams: [] };
+const EMPTY = { branches: [], teams: [], rules: null };
 
 export function useOrg() {
   const [org, setOrg] = useState(null);
@@ -19,6 +19,7 @@ export function useOrg() {
   return org;
 }
 export const saveOrg = (org) => setDoc(doc(db, 'org', 'settings'), { branches: org.branches, teams: org.teams }, { merge: true });
+export const saveRules = (rules) => setDoc(doc(db, 'org', 'settings'), { rules }, { merge: true });
 
 export function useUsers() {
   const [list, setList] = useState(null);

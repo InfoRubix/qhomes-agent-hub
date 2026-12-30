@@ -58,7 +58,7 @@ export const PAGES = {
   '/listings': { title: 'Listings & co-broke', sub: 'All QHomes listings', legacy: '#listings' },
   '/challenges': { title: 'Challenges', sub: 'Live challenges and your tasks', legacy: '#challenges' },
   '/qhomeprop': { title: 'My QHomeProp page', sub: 'What buyers see', legacy: '#qhomeprop' },
-  '/attendance': { title: 'Events & attendance', sub: (u) => '2026 record' + (u.team ? ' · ' + u.team : ''), legacy: '#attendance' },
+  '/attendance': { title: 'Events & attendance', sub: (u) => new Date().getFullYear() + ' record' + (u.team ? ' · ' + u.team : ''), legacy: '#attendance' },
   '/takwim': { title: 'Takwim', sub: 'QHomes and manager programs by quarter', legacy: '#takwim' },
   '/rooms': { title: 'Meeting rooms', sub: 'Book a room', legacy: '#rooms' },
   '/requests': { title: 'Business card & baju', sub: 'Requests to your team leader', legacy: '#requests' },

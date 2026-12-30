@@ -16,10 +16,10 @@ in the old app. When every screen is converted, `/legacy` and `src/engine/` are 
 | 1 | Foundation: sign-in, roles, sidebar menu, header, phone menu, pop-ups, messages, suspended screen | **Done** |
 | 2 | Video Academy (agent) + Academy in HQ admin, with a one-click copy of the old Academy data | **Done** |
 | 3 | Listings and co-broke, leads, deals, QHomeProp page, public pages (`/p#…`), HQ Approvals and Leads | **Done** |
-| 4 | Challenges, events and attendance, QR check-in and agent QR, Takwim, meeting rooms | **Part done**: Takwim and meeting rooms |
-| 5 | Business card and baju, team leader screens | **Part done**: business card and baju (incl. leader approval) |
-| 6 | HQ admin: agents, teams, approvals, awards, baju, venue QR; the three dashboards | **Part done**: Agents, Branches & teams, Baju orders (Approvals in stage 3) |
-| 7 | Move the data from `app/live` into the new collections, publish the new rules, delete `/legacy` | To do |
+| 4 | Challenges, events and attendance, QR check-in and agent QR, Takwim, meeting rooms | **Done** |
+| 5 | Business card and baju, team leader screens | **Done** |
+| 6 | HQ admin: agents, teams, approvals, awards, baju, venue QR; the three dashboards | **Done** (editing the company details is still in the old version) |
+| 7 | Move the data from `app/live` into the new collections, publish the new rules, delete `/legacy` | **Part done**: the copy button copies everything; publishing the rules and deleting `app/live` / `/legacy` wait for go-live |
 
 After each stage: HQ, a team leader and an agent sign in and try the converted screens.
 
@@ -58,7 +58,7 @@ team is X's team.
 | `verifications/{id}` | "ask leader to verify" request | agent, their leader, HQ | agent creates; leader decides |
 | `points/{id}` | points earned | registered | leader/HQ, or a valid QR check-in |
 | `events/{id}` | Monday / QHomes / Manager / Friday event | registered | HQ (Friday: that team's leader) |
-| `attendance/{event}_{gmail}` | one person at one event | registered | HQ/leader; agent only with a valid QR code |
+| `attendance/{event}__{gmail}` | one person at one event | registered | HQ/leader; agent only with a valid QR code |
 | `venueCodes/{event}` | the secret behind the rotating QR | HQ/leader | HQ/leader |
 | (approvals) | not a collection: HQ Approvals lists listings with status "Pending approval" and profiles with a `bioPending` | | |
 | `programs/{id}` | Takwim entry | registered | HQ |
@@ -66,6 +66,8 @@ team is X's team.
 | `requests/{id}` | business card or baju order | owner, their leader, HQ | owner creates; leader/HQ update |
 | `public/{slug}` (+ `enq`) | public QHomeProp page (no Gmail, no owner details); `_firm` = company details | anyone; `enq`: that agent, HQ | that agent (uid in the page), HQ; anyone may send an `enq` |
 | `photos/{id}`, `files/{id}` | pictures and proof files | photos: anyone; files: registered | photos: uploader (`u` = uid) or HQ deletes |
+| `awards/{year}` | the year's award tables (from a CSV or from the deals) | registered | HQ |
+| `nudges/{id}` | a reminder from a leader to one of their agents | that agent, the sender, HQ | leader (own team) or HQ creates; the agent marks it seen |
 
 ### Stage 3 notes
 
@@ -89,12 +91,27 @@ team is X's team.
 - Leaders now have a Card & baju menu item, where they approve their team's cards and baju.
 - Bookings are no longer released automatically after 15 minutes (that needs a server); people check in or cancel.
 - The one-time copy also brings over programs, rooms, upcoming bookings, cards, baju orders and branches/teams.
-- Still in the old version: Challenges, Events & attendance, Venue QR and agent QR, Awards, Team overview,
-  HQ Attendance, editing the company details, and the three dashboards.
+- (Done since then, see below.)
+
+### Challenges, attendance, awards, team, dashboards (30 Dec 2026)
+
+- Challenges (`/challenges`, HQ `/admin/challenges`): tasks are worth points once each
+  (id `{challenge}__{task}__{gmail}`). Proof (link or photo) goes to HQ; "ask my leader" goes to the leader;
+  venue and automatic tasks (lesson watched 90%+, approved listing, approved co-broke, own deal) are
+  checked by the agent's own app and the rules re-check each one.
+- Attendance (`/attendance`, HQ `/admin/attendance`, QR screen `/admin/qr`): Monday circle, Takwim programs
+  and the leader's Friday gathering. Check-in by scanning the rotating venue QR (changes every 30 s,
+  the previous code still works) or by selfie. Leaders and HQ can also take attendance by hand.
+- Awards (`/admin/awards`): from a CSV or from the deals; top-10 tables and PNG posters.
+- Team overview (`/team`, leader): table of the team, verifying tasks (also by scanning an agent's QR),
+  taking attendance, Friday gathering QR, and agents at risk with a "remind" button.
+- Dashboards: HQ, leader and agent dashboards use the real data above.
+- The one-time copy also brings challenges, points, proof, verify requests, events, attendance,
+  attendance rules and awards.
 
 ### QR check-in without a server
 
 The QR screen writes the current code to `venueCodes/{event}`, which agents **cannot read**.
-When an agent scans, the app writes `attendance/{event}_{me}` with the scanned code, and the
+When an agent scans, the app writes `attendance/{event}__{me}` with the scanned code, and the
 rule only allows it if the code matches `venueCodes/{event}`. So a check-in can't be faked
 from home, and no paid Cloud Functions are needed.

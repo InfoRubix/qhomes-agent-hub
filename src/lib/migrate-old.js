@@ -1,7 +1,8 @@
 'use client';
 // One-time copy of EVERYTHING from the old app (app/live) into the new collections (HQ only).
 // Academy, listings (+ the owner contact in the private part), co-broke requests, leads, deals,
-// profiles (REN, phone, bio, photo), bios waiting for HQ, and the company details.
+// profiles (REN, phone, bio, photo), bios waiting for HQ, Takwim, rooms, cards, baju, branches and teams,
+// challenges (points, proof, verifications), events and attendance, attendance rules, awards and the company details.
 // New ids start with "old-", so running it again copies the same records again (nothing is doubled),
 // but it puts back the old values over any change made since. Remove after stage 7.
 import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
@@ -9,6 +10,8 @@ import { db } from './firebase';
 import { copyAcademyFromLegacy, readLegacy, readLegacyX } from './migrate-academy';
 import { publishPageOf } from './publicPage';
 import { slugOf } from './auth';
+import { TYPE, keyOf, trigOf } from './challenges';
+import { attId, eidOf } from './attendance';
 
 const oid = (x) => 'old-' + String(x);
 const splitWho = (who, ph) => {
@@ -31,7 +34,7 @@ export async function copyEverythingFromLegacy() {
   const skipped = new Set();
   const need = (name) => { const u = who(name); if (!u && name) skipped.add(name); return u; };
   const writes = [];
-  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0, programs: 0, rooms: 0, bookings: 0, cards: 0, baju: 0 };
+  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0, programs: 0, rooms: 0, bookings: 0, cards: 0, baju: 0, challenges: 0, points: 0, subs: 0, verifs: 0, events: 0, attendance: 0, awards: 0 };
 
   // Academy (only when the new Academy is still empty, so lessons added since are kept)
   const failed = []; // [{ path, code }]: records Firebase refused; everything else is still copied
@@ -158,6 +161,77 @@ export async function copyEverythingFromLegacy() {
     (S.org.teams || []).forEach((t) => { if (t && t.name && !teams.some((x) => x.name === t.name)) teams.push({ name: t.name, branch: t.branch || '' }); });
     writes.push(['org/settings', { branches, teams }, true]);
     n.teams = teams.length;
+  }
+
+  // Challenges, points, proof sent to HQ and tasks waiting for a leader
+  const chOf = new Map();
+  (S.challenges || []).forEach((c) => {
+    if (!c || c.id == null || !c.name) return;
+    const id = oid('c' + c.id);
+    const tasks = (c.tasks || []).filter((t) => t && t.t).map((t) => {
+      const o = { t: t.t, type: TYPE[t.type] ? t.type : 'link', pts: +t.pts || 10 };
+      if (o.type === 'auto') o.trig = trigOf(t) || 'Lesson completed';
+      return o;
+    });
+    chOf.set(String(c.id), { id, tasks, name: c.name });
+    writes.push(['challenges/' + id, { name: c.name, start: c.start || '', end: c.end || '', scope: c.scope || 'All branches', reward: c.reward || '', status: ['Live', 'Draft', 'Ended'].includes(c.status) ? c.status : 'Draft', tasks, by: 'old version', at: +c.id || Date.now() }]);
+    n.challenges++;
+  });
+  const tiOf = (ch, t) => ch.tasks.findIndex((x) => x.t === t);
+  (S.pointLog || []).forEach((e) => {
+    const ch = chOf.get(String(e.c)), u = need(e.a);
+    if (!ch || !u) return;
+    const ti = tiOf(ch, e.t);
+    const id = ti >= 0 ? keyOf(ch.id, ti, u.email) : `${ch.id}__x${slugOf(e.t)}__${u.email}`;
+    writes.push(['points/' + id, { a: u.email, aName: u.name, team: u.team || '', branch: u.branch || '', c: ch.id, ti, t: e.t || '', p: +e.p || 0, d: e.d || '', src: 'old version', ref: '', at: Date.now() }]);
+    n.points++;
+  });
+  (S.subs || []).forEach((s) => {
+    const ch = [...chOf.values()].find((x) => x.name === s.ch), u = need(s.agent);
+    if (!ch || !u) return;
+    const ti = tiOf(ch, s.task);
+    if (ti < 0) return;
+    const rec = { a: u.email, aName: u.name, team: u.team || '', c: ch.id, cName: ch.name, ti, t: s.task, kind: s.kind === 'upload' ? 'upload' : 'link', val: String(s.val || ''), note: s.note || '', pts: +s.pts || ch.tasks[ti].pts, state: ['pending', 'approved', 'rejected'].includes(s.state) ? s.state : 'pending', d: '', at: +s.id || Date.now() };
+    if (s.file) rec.file = s.file;
+    writes.push(['submissions/' + keyOf(ch.id, ti, u.email), rec]);
+    n.subs++;
+  });
+  (S.verifs || []).forEach((v) => {
+    const ch = chOf.get(String(v.c)), u = need(v.a);
+    if (!ch || !u) return;
+    const ti = tiOf(ch, v.t);
+    if (ti < 0) return;
+    writes.push(['verifications/' + keyOf(ch.id, ti, u.email), { a: u.email, aName: u.name, team: u.team || '', c: ch.id, ti, t: v.t, p: +v.p || ch.tasks[ti].pts, st: v.st === 'verified' ? 'verified' : 'pending', d: v.d || '', ...(v.vd ? { vd: v.vd } : {}), at: +v.id || Date.now() }]);
+    n.verifs++;
+  });
+
+  // Events and attendance (one letter per event per person in the old app)
+  const progs = X.programs || [];
+  (S.events || []).forEach((e, i) => {
+    if (!e || !e.d || !e.t) return;
+    const k = ['Monday', 'QHomes', 'Manager', 'Friday'].includes(e.k) ? e.k : 'QHomes';
+    const pg = (k === 'QHomes' || k === 'Manager') && progs.find((x) => x && x.d === e.d && x.t === e.t);
+    const ev = { d: e.d, t: e.t, k, ...(e.team ? { team: e.team } : {}), ...(pg ? { prog: oid(pg.id != null ? pg.id : pg.d + pg.t) } : {}) };
+    const eid = eidOf(ev);
+    writes.push(['events/' + eid, { ...ev, by: 'old version', at: Date.now() }]);
+    n.events++;
+    Object.entries(S.att || {}).forEach(([name, s]) => {
+      const m = String(s || '')[i];
+      if (!m || !'PLAE'.includes(m)) return;
+      const u = who(name);
+      if (!u) return;
+      const how = (S.checkHow || {})[name + '|' + i] || '';
+      const pic = (S.checkPic || {})[name + '|' + i];
+      writes.push(['attendance/' + attId(eid, u.email), { ev: eid, d: e.d, t: e.t, k, team: e.team || '', who: u.email, whoName: u.name, wteam: u.team || '', wbranch: u.branch || '', m, how: how || (m === 'P' || m === 'L' ? 'Checked in' : ''), ...(pic ? { pic } : {}), by: 'old version', at: Date.now() }]);
+      n.attendance++;
+    });
+  });
+
+  // Attendance rules and the yearly awards
+  if (S.rules) writes.push(['org/settings', { rules: { turn: +S.rules.turn || 15, min: +S.rules.min || 3, mon: +S.rules.mon || 60 } }, true]);
+  if (S.awards && S.awards.year && Array.isArray(S.awards.rows)) {
+    writes.push(['awards/' + S.awards.year, { year: String(S.awards.year), file: S.awards.file || 'old version', rows: S.awards.rows.slice(0, 2000), bad: S.awards.bad || [], elig: !!S.awards.elig, at: Date.now() }]);
+    n.awards = 1;
   }
 
   // Company details
