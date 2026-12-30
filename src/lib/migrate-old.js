@@ -4,7 +4,7 @@
 // profiles (REN, phone, bio, photo), bios waiting for HQ, and the company details.
 // New ids start with "old-", so running it again copies the same records again (nothing is doubled),
 // but it puts back the old values over any change made since. Remove after stage 7.
-import { collection, doc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDoc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { copyAcademyFromLegacy, readLegacy, readLegacyX } from './migrate-academy';
 import { publishPageOf } from './publicPage';
@@ -148,6 +148,17 @@ export async function copyEverythingFromLegacy() {
     writes.push(['bookings/' + oid(b.id), { date: b.date, room: oid(b.room), h: +b.h, len: +b.len || 1, why: b.why || '', who: u.email, whoName: u.name, in: !!b.in, at: Date.now() }]);
     n.bookings++;
   });
+
+  // Branches and teams, added to any set up in the new version already
+  if (S.org && ((S.org.branches || []).length || (S.org.teams || []).length)) {
+    const cur = await step('reading the branches and teams', () => getDoc(doc(db, 'org', 'settings')));
+    const o = cur.exists() ? cur.data() : {};
+    const branches = [...new Set([...(o.branches || []), ...(S.org.branches || [])])];
+    const teams = [...(o.teams || [])];
+    (S.org.teams || []).forEach((t) => { if (t && t.name && !teams.some((x) => x.name === t.name)) teams.push({ name: t.name, branch: t.branch || '' }); });
+    writes.push(['org/settings', { branches, teams }, true]);
+    n.teams = teams.length;
+  }
 
   // Company details
   if (S.firm && S.firm.name) writes.push(['public/_firm', { ...S.firm, updatedAt: Date.now() }, true]);

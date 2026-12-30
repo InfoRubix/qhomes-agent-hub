@@ -183,6 +183,12 @@ service cloud.firestore {
       allow delete: if isHQ();
     }
 
+    // org/settings: branches and teams. Everyone invited reads them; only HQ changes them.
+    match /org/{doc} {
+      allow read: if registered();
+      allow write: if isHQ();
+    }
+
     // public/{agent-slug}: each agent's QHomeProp page. Anyone with the link can view it
     // (name, REN, phone, bio and active listings only; owner details are never put here).
     // Only that agent (the uid saved in the page) or HQ can change it. public/_firm: HQ only.

@@ -43,7 +43,7 @@ export default function CopyOldData() {
             {!r.academy && <li>Academy: already had lessons, left as it is</li>}
             <li>Listings: {r.listings}</li><li>Co-broke requests: {r.cobroke}</li><li>Leads: {r.leads}</li>
             <li>Deals: {r.deals}</li><li>Profiles: {r.profiles}</li>
-            <li>Takwim programs: {r.programs || 0}</li><li>Meeting rooms: {r.rooms || 0} (bookings: {r.bookings || 0})</li><li>Business cards: {r.cards || 0}, baju orders: {r.baju || 0}</li>
+            <li>Takwim programs: {r.programs || 0}</li><li>Meeting rooms: {r.rooms || 0} (bookings: {r.bookings || 0})</li><li>Business cards: {r.cards || 0}, baju orders: {r.baju || 0}</li>{r.teams ? <li>Teams: {r.teams}</li> : null}
           </ul>
           {r.skipped.length + (r.academy ? r.academy.skipped.length : 0) > 0 && (
             <p className="small" style={{ margin: 0, color: 'var(--warn)' }}>
