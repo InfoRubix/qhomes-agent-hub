@@ -1,0 +1,47 @@
+/* Login */
+.login{min-height:100%;display:grid;grid-template-columns:1.1fr 1fr}
+.login .l{background:linear-gradient(150deg,var(--navy-deep),var(--navy) 60%,#16408f);color:#fff;padding:48px;display:flex;flex-direction:column;justify-content:space-between;gap:24px}
+.login .l h2{font-size:38px;line-height:1.1;max-width:14ch}
+.login .l .hash{color:var(--gold);font-weight:700;letter-spacing:.04em}
+.login .r{display:grid;place-items:center;padding:32px;background:var(--surface)}
+.login form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px}
+.otp{display:flex;gap:8px}.otp input{width:44px;height:50px;text-align:center;font-size:20px;font-weight:700;border:1px solid var(--line);border-radius:9px}
+
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+.list-reset{list-style:none;margin:0;padding:0}
+
+@media (max-width:1000px){
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .split{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;padding:10px 12px;gap:6px;align-items:center}
+  .side .navgroup{flex-direction:row;gap:4px}
+  .navlabel,.me,.brand-name small{display:none}
+  .nav{white-space:nowrap;padding:8px 10px}
+  .nav .pill{display:none}
+  .top{padding:12px 16px;position:static}
+  .view{padding:16px 16px 40px}
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tile .v{font-size:24px}
+  .side{position:sticky;top:0;z-index:20;scrollbar-width:none}
+  .side::-webkit-scrollbar{display:none}
+  .task{flex-wrap:wrap}
+  .task .tname{flex:1 1 55%}
+  .appr .tname{flex-basis:100%;order:2}
+  .ctask{display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"tick name pts" "tick meta meta";column-gap:12px;row-gap:6px;align-items:start}
+  .ctask .tick{grid-area:tick}.ctask .tname{grid-area:name}.ctask .pts{grid-area:pts}.ctask .meta{grid-area:meta}
+  .appr .chip{order:1}
+  .appr .btn{order:3}
+  .modal .grid.g2{grid-template-columns:minmax(0,1fr)}
+  .trow{grid-template-columns:minmax(0,1fr) 72px 32px;padding-bottom:10px;border-bottom:1px dashed var(--line)}
+  .trow .tn{grid-column:1/-1}
+  #enquiry{grid-template-columns:minmax(0,1fr)!important}
+  .login{grid-template-columns:1fr}
+  .login .l{padding:28px}
+  .zhero,.zbody{padding:20px}
+}
+

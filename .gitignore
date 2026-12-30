@@ -1,3 +1,6 @@
-.netlify
-node_modules
-.DS_Store
+node_modules/
+.next/
+out/
+# Made by scripts/build-engine.mjs from src/engine/
+public/engine.js
+src/engine-version.js

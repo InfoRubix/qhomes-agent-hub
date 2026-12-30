@@ -1,0 +1,14 @@
+/* Challenges */
+.task{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:none}
+.tick{width:24px;height:24px;border-radius:7px;border:2px solid #c4cce0;flex:none;display:grid;place-items:center}
+.task.done .tick{background:var(--good);border-color:var(--good)}
+.task.done .tname{text-decoration:line-through;color:var(--muted)}
+.task .tname{flex:1;min-width:0;font-weight:500}
+.ctask .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pts{font-family:var(--display);font-weight:700;color:var(--navy);white-space:nowrap}
+.rank{display:flex;align-items:center;gap:10px;padding:8px 0}
+.rank .pos{width:26px;font-family:var(--display);font-weight:800;color:var(--muted);text-align:center}
+.rank.me-row{background:var(--gold-soft);border-radius:9px;padding:8px}
+.qrbox{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:inline-block}
+
