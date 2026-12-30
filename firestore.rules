@@ -18,7 +18,7 @@ service cloud.firestore {
     }
 
     // ---------- New React app (see docs/REACT-MIGRATION.md) ----------
-    // HQ may also create records in anyone's name: used once to copy the data from the old app.
+    // HQ may also create and change records in anyone's name: used to copy the data from the old app.
     function myRole() { return get(myProfile()).data.role; }
     function isLeaderOf(email) {
       return registered() && myRole() == 'leader'
@@ -97,7 +97,7 @@ service cloud.firestore {
                     && request.resource.data.owner != myEmail()
                     && get(listingPath(request.resource.data.lid)).data.cob == true
                     && get(listingPath(request.resource.data.lid)).data.status == 'Active';
-      allow update: if registered() && (
+      allow update: if isHQ() || registered() && (
                       (resource.data.owner == myEmail() && resource.data.state == 'requested'
                         && ((request.resource.data.state in ['approved', 'rejected'] && cobrokeOnly(['state', 'at']))
                           || (request.resource.data.state == 'countered' && cobrokeOnly(['state', 'share', 'at'])
@@ -111,7 +111,7 @@ service cloud.firestore {
     match /leads/{id} {
       allow read: if registered() && (resource.data.agent == myEmail() || isHQ() || isLeaderOf(resource.data.agent));
       allow create: if isHQ() || (registered() && request.resource.data.agent == myEmail());
-      allow update: if registered() && resource.data.agent == myEmail() && request.resource.data.agent == myEmail();
+      allow update: if isHQ() || (registered() && resource.data.agent == myEmail() && request.resource.data.agent == myEmail());
       allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
     }
 

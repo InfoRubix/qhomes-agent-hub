@@ -12,7 +12,8 @@ export default function CopyOldData() {
       const r = await copyEverythingFromLegacy();
       setStep(r ? { result: r } : { error: 'There is no data in the old version to copy.' });
     } catch (e) {
-      setStep({ error: e.code === 'permission-denied' ? 'Not allowed. Publish the newest firestore.rules in Firebase, then try again.' : 'The copy stopped: ' + e.message });
+      const where = e.step ? ' (while ' + e.step + ')' : '';
+      setStep({ error: (e.code === 'permission-denied' ? 'Firebase said no' + where + '. Check that the newest firestore.rules is published, wait a minute, then try again.' : 'The copy stopped' + where + ': ' + e.message) });
     }
   };
   const r = step && step.result;
@@ -36,7 +37,7 @@ export default function CopyOldData() {
         </>)}
         {step === 'busy' && (<><h3>Copying…</h3><p className="muted" style={{ margin: 0 }}>This takes a few seconds. Keep this page open.</p></>)}
         {r && (<>
-          <h3>Copy finished</h3>
+          <h3>{r.failed.length ? 'Copy finished, with problems' : 'Copy finished'}</h3>
           <ul className="list-reset small" id="copyResult">
             {r.academy && <li>Academy: {r.academy.subjects} subjects, {r.academy.lessons} lessons, progress of {r.academy.people} people</li>}
             {!r.academy && <li>Academy: already had lessons, left as it is</li>}
@@ -48,6 +49,12 @@ export default function CopyOldData() {
               Not copied, because no invited person has this exact name: {[...new Set([...r.skipped, ...(r.academy ? r.academy.skipped : [])])].join(', ')}.
               Fix the name in the old version (or invite them), then copy again.
             </p>
+          )}
+          {r.failed.length > 0 && (
+            <div className="small" id="copyFailed" style={{ marginTop: 8, color: 'var(--bad, #b42318)' }}>
+              <b>Firebase refused {r.failed.length} record{r.failed.length > 1 ? 's' : ''}</b> (everything else was copied). Send this list to your developer:
+              <pre style={{ whiteSpace: 'pre-wrap', maxHeight: 160, overflow: 'auto', userSelect: 'all' }}>{r.failed.slice(0, 30).map((x) => x.path + '  →  ' + x.code).join('\n')}{r.failed.length > 30 ? '\n… and ' + (r.failed.length - 30) + ' more' : ''}</pre>
+            </div>
           )}
           <div className="row"><button type="button" className="btn primary" data-close>OK</button></div>
         </>)}

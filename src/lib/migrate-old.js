@@ -4,7 +4,7 @@
 // profiles (REN, phone, bio, photo), bios waiting for HQ, and the company details.
 // New ids start with "old-", so running it again copies the same records again (nothing is doubled),
 // but it puts back the old values over any change made since. Remove after stage 7.
-import { collection, doc, getDocs, writeBatch } from 'firebase/firestore';
+import { collection, doc, getDocs, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from './firebase';
 import { copyAcademyFromLegacy, readLegacy } from './migrate-academy';
 import { publishPageOf } from './publicPage';
@@ -16,11 +16,16 @@ const splitWho = (who, ph) => {
   return { who: parts[0] || 'Buyer', ph: String(ph || parts[1] || '').slice(0, 30) };
 };
 
+// Runs one read step; if Firebase refuses it, the error says which step it was.
+async function step(name, fn) {
+  try { return await fn(); } catch (e) { e.step = name; throw e; }
+}
+
 export async function copyEverythingFromLegacy() {
-  const S = await readLegacy();
+  const S = await step('reading the old data (app/live)', readLegacy);
   if (!S) return null;
 
-  const users = await getDocs(collection(db, 'users'));
+  const users = await step('reading the invited people (users)', () => getDocs(collection(db, 'users')));
   const byName = new Map(users.docs.map((d) => [String(d.data().name || '').trim().toLowerCase(), { email: d.id, ...d.data() }]));
   const who = (name) => byName.get(String(name || '').trim().toLowerCase());
   const skipped = new Set();
@@ -29,8 +34,12 @@ export async function copyEverythingFromLegacy() {
   const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0 };
 
   // Academy (only when the new Academy is still empty, so lessons added since are kept)
-  const subs = await getDocs(collection(db, 'subjects'));
-  const academy = subs.empty ? await copyAcademyFromLegacy() : null;
+  const failed = []; // [{ path, code }]: records Firebase refused; everything else is still copied
+  const subs = await step('reading the Academy subjects', () => getDocs(collection(db, 'subjects')));
+  let academy = null;
+  if (subs.empty) {
+    try { academy = await copyAcademyFromLegacy(); } catch (e) { failed.push({ path: 'Academy (subjects, lessons, progress)', code: e.code || e.message }); }
+  }
 
   // Listings
   const listingIds = new Set();
@@ -107,10 +116,18 @@ export async function copyEverythingFromLegacy() {
   // Company details
   if (S.firm && S.firm.name) writes.push(['public/_firm', { ...S.firm, updatedAt: Date.now() }, true]);
 
+  // Save in groups of 400. If Firebase refuses a group, save its records one by one, so the rest
+  // still gets copied and we learn exactly which record was refused.
+  const opts = (merge) => (merge ? { merge: true } : {});
   for (let i = 0; i < writes.length; i += 400) {
+    const chunk = writes.slice(i, i + 400);
     const b = writeBatch(db);
-    writes.slice(i, i + 400).forEach(([p, data, merge]) => b.set(doc(db, p), data, merge ? { merge: true } : {}));
-    await b.commit();
+    chunk.forEach(([p, data, merge]) => b.set(doc(db, p), data, opts(merge)));
+    try { await b.commit(); } catch {
+      for (const [p, data, merge] of chunk) {
+        try { await setDoc(doc(db, p), data, opts(merge)); } catch (e) { failed.push({ path: p, code: e.code || e.message }); }
+      }
+    }
   }
 
   // Rebuild the public pages of people who already signed in to the new version
@@ -118,5 +135,5 @@ export async function copyEverythingFromLegacy() {
   const agents = [...new Set(writes.filter(([p]) => p.startsWith('listings/') && !p.includes('/private/')).map(([, d]) => d.agent))];
   for (const email of agents) await publishPageOf(email).catch(() => {});
 
-  return { academy, ...n, skipped: [...skipped] };
+  return { academy, ...n, skipped: [...skipped], failed };
 }
