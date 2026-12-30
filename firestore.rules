@@ -157,6 +157,32 @@ service cloud.firestore {
       allow delete: if isHQ() || (registered() && resource.data.who == myEmail());
     }
 
+    // requests/{id}: business card (id card-{gmail}) and baju orders. The person, their team
+    // leader and HQ see them. The person sends (card waits as 'pending', baju starts at step 0);
+    // their leader approves the card and moves baju to 'Manager approved' / 'Sent to Media';
+    // HQ (Media) moves baju on to Printing and Ready to collect.
+    function myTeam() { return get(myProfile()).data.get('team', ''); }
+    function leadsTeam(team) { return registered() && myRole() == 'leader' && team != '' && team == myTeam(); }
+    function reqOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    match /requests/{id} {
+      allow read: if registered() && (resource.data.who == myEmail() || isHQ() || leadsTeam(resource.data.team));
+      allow create: if isHQ() || (registered() && request.resource.data.who == myEmail()
+                    && request.resource.data.team == myTeam()
+                    && ((request.resource.data.kind == 'card' && id == 'card-' + myEmail() && request.resource.data.status == 'pending')
+                      || (request.resource.data.kind == 'baju' && request.resource.data.st == 0
+                          && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 5)));
+      allow update: if isHQ()
+                    // the person edits their own card again: it goes back to waiting
+                    || (registered() && resource.data.kind == 'card' && resource.data.who == myEmail()
+                        && request.resource.data.who == myEmail() && request.resource.data.team == myTeam()
+                        && request.resource.data.kind == 'card' && request.resource.data.status == 'pending')
+                    || (leadsTeam(resource.data.team)
+                        && resource.data.kind == 'card' && request.resource.data.status == 'approved' && reqOnly(['status']))
+                    || (leadsTeam(resource.data.team) && resource.data.kind == 'baju' && reqOnly(['st'])
+                        && request.resource.data.st == resource.data.st + 1 && request.resource.data.st <= 2);
+      allow delete: if isHQ();
+    }
+
     // public/{agent-slug}: each agent's QHomeProp page. Anyone with the link can view it
     // (name, REN, phone, bio and active listings only; owner details are never put here).
     // Only that agent (the uid saved in the page) or HQ can change it. public/_firm: HQ only.

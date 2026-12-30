@@ -31,7 +31,7 @@ export async function copyEverythingFromLegacy() {
   const skipped = new Set();
   const need = (name) => { const u = who(name); if (!u && name) skipped.add(name); return u; };
   const writes = [];
-  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0, programs: 0, rooms: 0, bookings: 0 };
+  const n = { listings: 0, cobroke: 0, leads: 0, deals: 0, profiles: 0, programs: 0, rooms: 0, bookings: 0, cards: 0, baju: 0 };
 
   // Academy (only when the new Academy is still empty, so lessons added since are kept)
   const failed = []; // [{ path, code }]: records Firebase refused; everything else is still copied
@@ -112,6 +112,23 @@ export async function copyEverythingFromLegacy() {
   }
   // merged, so the uid of people who already signed in to the new version is kept
   for (const [email, f] of Object.entries(profileOf)) writes.push(['profiles/' + email, f, true]);
+
+  // Business cards (sent or approved) and baju orders
+  for (const [name, p] of Object.entries(S.people || {})) {
+    if (!p || (!p.card && !(p.baju || []).length)) continue;
+    const u = who(name);
+    if (!u) { skipped.add(name); continue; }
+    const c = p.card;
+    if (c && (c.status === 'pending' || c.status === 'approved')) {
+      writes.push(['requests/card-' + u.email, { kind: 'card', who: u.email, whoName: u.name, team: u.team || '', name: c.name || u.name, ren: c.ren || '', phone: c.phone || '',
+        email: c.email || u.email, tag: c.tag || '', tpl: c.tpl || 'navy', status: c.status, at: Date.now() }]);
+      n.cards++;
+    }
+    (p.baju || []).forEach((b) => {
+      writes.push(['requests/' + oid('bj' + b.id), { kind: 'baju', who: u.email, whoName: u.name, team: u.team || '', size: b.size || 'M', qty: +b.qty || 1, name: b.name || '', st: Math.min(4, Math.max(0, +b.st || 0)), at: +b.id || Date.now() }]);
+      n.baju++;
+    });
+  }
 
   // Takwim programs, meeting rooms and bookings (from today on)
   const X = (await step('reading the old Takwim and rooms', readLegacyX)) || {};

@@ -27,6 +27,7 @@ export const NAV = {
     { group: 'Leader tools', items: [
       { href: '/takwim', label: 'Takwim', icon: 'cal' },
       { href: '/rooms', label: 'Meeting rooms', icon: 'door' },
+      { href: '/requests', label: 'Card & baju', icon: 'idcard' },
     ] },
   ],
   hq: [
