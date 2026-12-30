@@ -16,9 +16,9 @@ in the old app. When every screen is converted, `/legacy` and `src/engine/` are 
 | 1 | Foundation: sign-in, roles, sidebar menu, header, phone menu, pop-ups, messages, suspended screen | **Done** |
 | 2 | Video Academy (agent) + Academy in HQ admin, with a one-click copy of the old Academy data | **Done** |
 | 3 | Listings and co-broke, leads, deals, QHomeProp page, public pages (`/p#…`), HQ Approvals and Leads | **Done** |
-| 4 | Challenges, events and attendance, QR check-in and agent QR, Takwim, meeting rooms | To do |
-| 5 | Business card and baju, team leader screens | To do |
-| 6 | HQ admin: agents, teams, approvals, awards, baju, venue QR; the three dashboards | To do |
+| 4 | Challenges, events and attendance, QR check-in and agent QR, Takwim, meeting rooms | **Part done**: Takwim and meeting rooms |
+| 5 | Business card and baju, team leader screens | **Part done**: business card and baju (incl. leader approval) |
+| 6 | HQ admin: agents, teams, approvals, awards, baju, venue QR; the three dashboards | **Part done**: Agents, Branches & teams, Baju orders (Approvals in stage 3) |
 | 7 | Move the data from `app/live` into the new collections, publish the new rules, delete `/legacy` | To do |
 
 After each stage: HQ, a team leader and an agent sign in and try the converted screens.
@@ -81,6 +81,16 @@ team is X's team.
   Academy is still empty, the Academy. Old people are matched to invited users by **exact name**;
   names that don't match are listed and skipped. Running it again overwrites the same records (no duplicates).
   For this, firestore.rules lets HQ create profiles, listings, co-broke, leads and deals in anyone's name.
+
+### Stage 4-6 notes (30 Dec 2026)
+
+- Done: Takwim (`programs`), meeting rooms (`rooms`, `bookings`), business card and baju (`requests`),
+  HQ Agents (`users`), Branches & teams (`org/settings`), HQ Baju orders. Each has rules in firestore.rules.
+- Leaders now have a Card & baju menu item, where they approve their team's cards and baju.
+- Bookings are no longer released automatically after 15 minutes (that needs a server); people check in or cancel.
+- The one-time copy also brings over programs, rooms, upcoming bookings, cards, baju orders and branches/teams.
+- Still in the old version: Challenges, Events & attendance, Venue QR and agent QR, Awards, Team overview,
+  HQ Attendance, editing the company details, and the three dashboards.
 
 ### QR check-in without a server
 
