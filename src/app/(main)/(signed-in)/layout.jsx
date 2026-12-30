@@ -7,6 +7,7 @@ import AppShell from '@/components/AppShell';
 import Suspended from '@/components/Suspended';
 import { useAuth } from '@/lib/auth';
 import { canOpen } from '@/lib/nav';
+import { ProfileProvider } from '@/lib/profile';
 
 export default function SignedInLayout({ children }) {
   const { status, user } = useAuth();
@@ -23,5 +24,5 @@ export default function SignedInLayout({ children }) {
     return <div className="muted" style={{ padding: 48, textAlign: 'center' }}>Loading…</div>;
   }
   if (user.role !== 'hq' && user.status === 'Suspended') return <Suspended />;
-  return <AppShell>{children}</AppShell>;
+  return <ProfileProvider><AppShell>{children}</AppShell></ProfileProvider>;
 }

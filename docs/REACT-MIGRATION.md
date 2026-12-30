@@ -15,7 +15,7 @@ in the old app. When every screen is converted, `/legacy` and `src/engine/` are 
 |---|---|---|
 | 1 | Foundation: sign-in, roles, sidebar menu, header, phone menu, pop-ups, messages, suspended screen | **Done** |
 | 2 | Video Academy (agent) + Academy in HQ admin, with a one-click copy of the old Academy data | **Done** |
-| 3 | Listings and co-broke, leads, deals, QHomeProp page, public pages (`/p/…`) | To do |
+| 3 | Listings and co-broke, leads, deals, QHomeProp page, public pages (`/p#…`), HQ Approvals and Leads | **Done** |
 | 4 | Challenges, events and attendance, QR check-in and agent QR, Takwim, meeting rooms | To do |
 | 5 | Business card and baju, team leader screens | To do |
 | 6 | HQ admin: agents, teams, approvals, awards, baju, venue QR; the three dashboards | To do |
@@ -44,14 +44,15 @@ team is X's team.
 | Collection | One document per | Who can read | Who can write |
 |---|---|---|---|
 | `users/{gmail}` | person: name, role, team, branch, status, joined, suspension | self, leaders, HQ | HQ only |
-| `profiles/{gmail}` | person: REN, phone, bio, photo, page slug | registered | self, HQ |
+| `profiles/{gmail}` | person: REN, phone, photo, bio (a new bio waits in `bioPending` for HQ), page slug, uid | registered | self (not the live bio), HQ |
 | `org/settings` | branches, teams, attendance rules, firm details | registered | HQ |
 | `subjects/{id}`, `lessons/{id}` | academy subject / lesson | registered | HQ |
 | `progress/{gmail}` | lesson progress and quizzes passed | self, their leader, HQ | self, HQ |
-| `listings/{id}` | listing (owner = gmail) | registered | owner, HQ |
-| `leads/{id}` | lead (agent = gmail) | agent, their leader, HQ | agent, HQ |
-| `cobroke/{id}` | co-broke request between two agents | the two agents, HQ | the two agents (fixed fields) |
-| `deals/{id}` | closed deal | registered | agent creates; HQ verifies |
+| `listings/{id}` | listing (`agent` = gmail). New ones wait for HQ; the agent can only move an approved one between Active / Booked / Sold | registered | agent, HQ |
+| `listings/{id}/private/owner` | the property owner's name and phone | that agent, HQ | that agent, HQ |
+| `leads/{id}` | lead (agent = gmail) | agent, their leader, HQ | agent |
+| `cobroke/{id}` | co-broke request between two agents (split 30-70%) | the two agents, HQ | requester asks / answers a counter; listing agent approves, rejects or counters |
+| `deals/{id}` | closed deal | agent, co-broke partner, agent's leader, HQ | agent, HQ |
 | `challenges/{id}` | challenge and its tasks | registered | HQ |
 | `submissions/{id}` | photo/link proof for a task | agent, their leader, HQ | agent creates; HQ/leader decides |
 | `verifications/{id}` | "ask leader to verify" request | agent, their leader, HQ | agent creates; leader decides |
@@ -59,12 +60,22 @@ team is X's team.
 | `events/{id}` | Monday / QHomes / Manager / Friday event | registered | HQ (Friday: that team's leader) |
 | `attendance/{event}_{gmail}` | one person at one event | registered | HQ/leader; agent only with a valid QR code |
 | `venueCodes/{event}` | the secret behind the rotating QR | HQ/leader | HQ/leader |
-| `approvals/{id}` | bio change etc. waiting for HQ | owner, HQ | owner creates; HQ decides |
+| (approvals) | not a collection: HQ Approvals lists listings with status "Pending approval" and profiles with a `bioPending` | | |
 | `programs/{id}` | Takwim entry | registered | HQ |
 | `rooms/{id}`, `bookings/{id}` | meeting room / booking | registered | rooms: HQ; bookings: owner, HQ |
 | `requests/{id}` | business card or baju order | owner, their leader, HQ | owner creates; leader/HQ update |
-| `public/{slug}` (+ `enq`) | public QHomeProp page | anyone | that agent only |
-| `photos/{id}`, `files/{id}` | pictures and proof files | as today | uploader, HQ |
+| `public/{slug}` (+ `enq`) | public QHomeProp page (no Gmail, no owner details); `_firm` = company details | anyone; `enq`: that agent, HQ | that agent (uid in the page), HQ; anyone may send an `enq` |
+| `photos/{id}`, `files/{id}` | pictures and proof files | photos: anyone; files: registered | photos: uploader (`u` = uid) or HQ deletes |
+
+### Stage 3 notes
+
+- Old links `/#p/name` open the new public page `/p#name` (and `/p#name/listing-id` for one listing).
+- Each agent's public page is rebuilt by their own app whenever their active listings, approved
+  co-broke listings or profile change, and by HQ's app when HQ approves a listing or a bio.
+- Enquiries from the public page become leads the next time the agent has the app open (checked every 2 minutes).
+- Not moved yet: challenge points for "Listing published" / "Co-broke approved" (stage 4), dashboard
+  numbers (stage 6) and editing the company details (still in the old HQ Agents tab, stage 6).
+- Listings, leads and deals start empty: the old `app/live` data was test data and is not copied.
 
 ### QR check-in without a server
 

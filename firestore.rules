@@ -40,44 +40,138 @@ service cloud.firestore {
       allow write: if registered() && (myEmail() == email || isHQ());
     }
 
+    // profiles/{gmail}: REN, phone, photo, bio. Everyone invited can read them (staff list).
+    // A person changes their own profile, but not the live bio: a new bio waits in bioPending
+    // until HQ approves it. uid must be their own sign-in id.
+    match /profiles/{email} {
+      allow read: if registered();
+      allow create: if registered() && myEmail() == email
+                    && !('bio' in request.resource.data)
+                    && request.resource.data.get('uid', request.auth.uid) == request.auth.uid;
+      allow update: if registered() && (
+                      (myEmail() == email
+                        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['bio'])
+                        && request.resource.data.get('uid', request.auth.uid) == request.auth.uid)
+                      || (isHQ() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid'])));
+      allow delete: if isHQ();
+    }
+
+    // listings/{id}: everyone invited can see listings. An agent adds their own (it waits for HQ),
+    // edits their own, and may only move it Active / Booked / Sold after HQ approved it, or send a
+    // declined one back for approval. Only HQ approves or declines.
+    function listingStatusOk(before, after) {
+      return (before == 'Pending approval' && after == 'Pending approval')
+          || (before == 'Rejected' && after == 'Pending approval')
+          || (before in ['Active', 'Booked', 'Sold'] && after in ['Active', 'Booked', 'Sold']);
+    }
+    function listingPath(id) { return /databases/$(database)/documents/listings/$(id); }
+    match /listings/{id} {
+      allow read: if registered();
+      allow create: if registered() && request.resource.data.agent == myEmail()
+                    && request.resource.data.status == 'Pending approval';
+      allow update: if isHQ()
+                    || (registered() && resource.data.agent == myEmail()
+                        && request.resource.data.agent == myEmail()
+                        && listingStatusOk(resource.data.status, request.resource.data.status));
+      allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
+
+      // The property owner's name and phone: only the listing agent and HQ.
+      match /private/{doc} {
+        allow read: if isHQ() || (registered() && get(listingPath(id)).data.agent == myEmail());
+        allow write: if isHQ() || (registered() && getAfter(listingPath(id)).data.agent == myEmail());
+      }
+    }
+
+    // cobroke/{id}: a request between two agents. Only those two and HQ can see it.
+    // The requester asks (30-70% split, listing open for co-broke, not their own listing);
+    // the listing agent approves, rejects or counters; the requester answers a counter.
+    function cobrokeOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
+    match /cobroke/{id} {
+      allow read: if registered() && (resource.data.from == myEmail() || resource.data.owner == myEmail() || isHQ());
+      allow create: if registered() && request.resource.data.from == myEmail()
+                    && request.resource.data.state == 'requested'
+                    && request.resource.data.share >= 30 && request.resource.data.share <= 70
+                    && request.resource.data.owner == get(listingPath(request.resource.data.lid)).data.agent
+                    && request.resource.data.owner != myEmail()
+                    && get(listingPath(request.resource.data.lid)).data.cob == true
+                    && get(listingPath(request.resource.data.lid)).data.status == 'Active';
+      allow update: if registered() && (
+                      (resource.data.owner == myEmail() && resource.data.state == 'requested'
+                        && ((request.resource.data.state in ['approved', 'rejected'] && cobrokeOnly(['state', 'at']))
+                          || (request.resource.data.state == 'countered' && cobrokeOnly(['state', 'share', 'at'])
+                              && request.resource.data.share >= 30 && request.resource.data.share <= 70)))
+                      || (resource.data.from == myEmail() && resource.data.state == 'countered'
+                        && request.resource.data.state in ['approved', 'declined'] && cobrokeOnly(['state', 'at'])));
+      allow delete: if isHQ();
+    }
+
+    // leads/{id}: the agent, their team leader and HQ can see a lead; the agent changes it.
+    match /leads/{id} {
+      allow read: if registered() && (resource.data.agent == myEmail() || isHQ() || isLeaderOf(resource.data.agent));
+      allow create: if registered() && request.resource.data.agent == myEmail();
+      allow update: if registered() && resource.data.agent == myEmail() && request.resource.data.agent == myEmail();
+      allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
+    }
+
+    // deals/{id}: the agent, their co-broke partner, the agent's team leader and HQ can see a deal;
+    // the agent (or HQ) records and changes it.
+    match /deals/{id} {
+      allow read: if registered() && (resource.data.agent == myEmail() || resource.data.cw == myEmail()
+                                      || isHQ() || isLeaderOf(resource.data.agent));
+      allow create: if registered() && request.resource.data.agent == myEmail();
+      allow update: if isHQ() || (registered() && resource.data.agent == myEmail() && request.resource.data.agent == myEmail());
+      allow delete: if isHQ() || (registered() && resource.data.agent == myEmail());
+    }
+
+    // public/{agent-slug}: each agent's QHomeProp page. Anyone with the link can view it
+    // (name, REN, phone, bio and active listings only; owner details are never put here).
+    // Only that agent (the uid saved in the page) or HQ can change it. public/_firm: HQ only.
+    match /public/{slug} {
+      allow read: if true;
+      allow create: if isHQ()
+                    || (registered() && slug != '_firm' && request.resource.data.uid == request.auth.uid);
+      allow update: if isHQ()
+                    || (registered() && slug != '_firm' && request.resource.data.uid == request.auth.uid
+                        && (resource.data.get('uid', null) == request.auth.uid
+                            // a page made by the old app has no uid yet: its own agent may take it over
+                            || (resource.data.get('uid', null) == null && resource.data.get('name', '') == get(myProfile()).data.name)));
+      allow delete: if isHQ();
+
+      // Buyers' enquiries from the public page. Anyone can send one (small, fixed fields);
+      // only that agent (and HQ) can read them. The agent's app turns them into leads, then deletes them.
+      match /enq/{id} {
+        allow create: if slug != '_firm'
+                      && request.resource.data.keys().hasOnly(['k','n','p','l','m','at'])
+                      && request.resource.data.k in ['form', 'wa']
+                      && request.resource.data.get('n', '').size() <= 80
+                      && request.resource.data.get('p', '').size() <= 30
+                      && request.resource.data.get('l', '').size() <= 200
+                      && request.resource.data.get('m', '').size() <= 800;
+        allow read, delete: if isHQ()
+                      || (registered() && get(/databases/$(database)/documents/public/$(slug)).data.uid == request.auth.uid);
+      }
+    }
+
+    // photos/{id}: listing photos and agent profile photos. Anyone can view them (they show on
+    // the public QHomeProp pages); only invited people can upload; the uploader or HQ can remove them.
+    match /photos/{id} {
+      allow read: if true;
+      allow create: if registered() && request.resource.data.keys().hasOnly(['d','by','at','u'])
+                    && request.resource.data.d is string && request.resource.data.d.size() < 1048000
+                    && request.resource.data.get('u', request.auth.uid) == request.auth.uid;
+      allow delete: if isHQ() || (registered() && resource.data.get('u', '') == request.auth.uid);
+    }
+
     // ---------- Old app (until stage 7) ----------
     // app/live: the REAL data. Only people HQ has added (a users document) can read and save it.
     match /app/live {
       allow read, write: if registered();
     }
 
-    // public/{agent-slug}: each agent's QHomeProp page. Anyone with the link can view it
-    // (name, REN, phone, bio and active listings only; owner details are never put here).
-    // Only invited people can change it.
-    match /public/{slug} {
-      allow read: if true;
-      allow write: if registered();
-
-      // Buyers' enquiries from the public page. Anyone can send one (small, fixed fields);
-      // only invited people can read them. The agent's app turns them into leads, then deletes them.
-      match /enq/{id} {
-        allow create: if request.resource.data.keys().hasOnly(['k','n','p','l','m','at'])
-                      && request.resource.data.k in ['form', 'wa']
-                      && request.resource.data.get('n', '').size() <= 80
-                      && request.resource.data.get('p', '').size() <= 30
-                      && request.resource.data.get('l', '').size() <= 200
-                      && request.resource.data.get('m', '').size() <= 800;
-        allow read, delete: if registered();
-      }
-    }
-
     // files/{id}: photos and small files (challenge proof, selfie check-ins), shrunk by the app.
     // Only invited people can upload or view them.
     match /files/{id} {
       allow read, create, delete: if registered();
-    }
-    // photos/{id}: listing photos and agent profile photos. Anyone can view them (they show on
-    // the public QHomeProp pages); only invited people can upload or remove them.
-    match /photos/{id} {
-      allow read: if true;
-      allow create: if registered() && request.resource.data.keys().hasOnly(['d','by','at'])
-                    && request.resource.data.d is string;
-      allow delete: if registered();
     }
   }
 }
