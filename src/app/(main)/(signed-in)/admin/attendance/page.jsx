@@ -55,7 +55,7 @@ export default function Page() {
         <div className="tablewrap"><table id="teamAtt"><thead><tr><th>Team</th><th>Active members</th><th>Monday circle</th><th>Last program turnout</th><th>At risk</th></tr></thead><tbody>
           {rows.length ? rows.map((t) => (
             <tr key={t.name}><td><b>{t.name}</b><div className="small muted">{t.branch}</div></td><td className="num">{t.n}</td><td>{pc(t.mon, R.mon)}</td><td>{pc(t.turn, R.turn)}</td><td className="num">{t.risk}</td></tr>
-          )) : <tr><td colSpan={5} className="muted">No teams yet. Add them in Branches &amp; teams.</td></tr>}
+          )) : <tr><td colSpan={5} className="muted">No teams yet. Add them in Offices &amp; teams.</td></tr>}
         </tbody></table></div>
         <p className="small muted" style={{ margin: '10px 0 0' }}>Green meets the rule, red is below it. Late counts as attended; excused sessions are left out. A Monday counts once the session was held (someone checked in, or the venue QR was shown).</p>
       </div>

@@ -6,18 +6,21 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Icon from './Icon';
 import Logo from './Logo';
+import Photo from './Photo';
 import { useAuth } from '@/lib/auth';
-import { NAV, ROLE_LABEL, pageInfo } from '@/lib/nav';
+import { NAV, ROLE_LABEL, menuPath, pageInfo } from '@/lib/nav';
 import { openReminders, useHqReminders } from '@/lib/reminders';
+import { useProfile } from '@/lib/profile';
 
 function whoLine(user) {
-  if (user.role === 'hq') return 'HQ admin · All branches';
+  if (user.role === 'hq') return 'HQ admin · All offices';
   if (user.role === 'leader') return 'Team leader · ' + (user.team || 'no team yet');
-  return ['Agent', user.branch].filter(Boolean).join(' · ');
+  return ['Agent', user.branch && user.branch + ' office'].filter(Boolean).join(' · ');
 }
 
 export default function AppShell({ children }) {
   const { user, signOut } = useAuth();
+  const { profile, openProfile } = useProfile();
   const path = usePathname();
   const { list: rem } = useHqReminders(user && user.role === 'hq');
   const badges = { reminders: openReminders(rem).length };
@@ -51,7 +54,7 @@ export default function AppShell({ children }) {
           <div className="navgroup" key={g.group}>
             <div className="navlabel">{g.group}</div>
             {g.items.map((it) => (
-              <Link key={it.href} href={it.href} className={'nav' + (path === it.href ? ' on' : '')}>
+              <Link key={it.href} href={it.href} className={'nav' + (menuPath(path) === it.href ? ' on' : '')}>
                 <Icon name={it.icon} />
                 <span>{it.label}</span>
                 {it.badge && badges[it.badge] > 0 && <span className="tpill num" data-badge={it.badge} style={{ marginLeft: 'auto' }}>{badges[it.badge]}</span>}
@@ -60,8 +63,11 @@ export default function AppShell({ children }) {
           </div>
         ))}
         <div className="me">
-          <div className="avatar">{user.initials}</div>
-          <div style={{ minWidth: 0 }}><b>{user.name}</b><span>{whoLine(user)}</span></div>
+          {/* Tap your name or photo to edit your profile (photo, REN, phone). */}
+          <button type="button" className="mebtn" id="meEdit" onClick={openProfile} title="Edit my profile">
+            <div className="avatar">{profile && profile.pic ? <Photo id={profile.pic} alt={user.name} /> : user.initials}</div>
+            <div style={{ minWidth: 0 }}><b>{user.name}</b><span>{whoLine(user)}</span><em>Edit profile</em></div>
+          </button>
           <button
             type="button" className="btn ghost sm" aria-label="Sign out" onClick={signOut}
             style={{ marginLeft: 'auto', color: '#a9b7da', padding: 4 }}

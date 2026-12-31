@@ -1,13 +1,19 @@
 'use client';
-// Edit profile: photo, REN number and WhatsApp phone. Asked once on first sign-in too.
+// Edit profile: photo, REN number, IC number (agents and leaders) and WhatsApp phone.
+// The IC is saved privately (profiles/{gmail}/private/info): only the person and HQ can see it.
+// Asked once on first sign-in too.
+// Opened from the name card at the bottom of the sidebar (any role) and from the QHomeProp page.
+// HQ has no REN number: for HQ only the photo and an optional phone are asked.
+// Name, role, office and team are set by HQ on the Agents page, so they are shown, not edited.
 import { useEffect, useState } from 'react';
 import Modal from './Modal';
 import Photo from './Photo';
 import { savePhoto } from '@/lib/photos';
-import { saveProfile } from '@/lib/profile';
+import { fmtIc, icOk, saveIc, saveProfile } from '@/lib/profile';
 
-export default function ProfileModal({ open, first, user, profile, onClose, onSaved }) {
+export default function ProfileModal({ open, first, user, profile, ic: icNow = '', onClose, onSaved }) {
   const [ren, setRen] = useState('');
+  const [ic, setIc] = useState('');
   const [phone, setPhone] = useState('');
   const [pic, setPic] = useState('');
   const [msg, setMsg] = useState({ t: '', bad: false });
@@ -15,7 +21,7 @@ export default function ProfileModal({ open, first, user, profile, onClose, onSa
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
-    setRen(profile.ren || ''); setPhone(profile.phone || ''); setPic(profile.pic || '');
+    setRen(profile.ren || ''); setIc(icNow || ''); setPhone(profile.phone || ''); setPic(profile.pic || '');
     setMsg({ t: '', bad: false }); setErr(''); setBusy(false);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -26,11 +32,16 @@ export default function ProfileModal({ open, first, user, profile, onClose, onSa
     try { setPic(await savePhoto(f, user.name, 800)); setMsg({ t: 'Photo ready. Press Save to keep it.', bad: false }); }
     catch (er) { setMsg({ t: er.message, bad: true }); }
   };
+  const hq = user.role === 'hq';
+  const where = [user.role === 'hq' ? 'HQ admin' : user.role === 'leader' ? 'Team leader' : 'Agent', user.team, user.branch && user.branch + ' office'].filter(Boolean).join(' · ');
   const save = async () => {
-    if (!ren.trim()) { setErr('Add your REN number.'); return; }
-    if (phone.replace(/\D/g, '').length < 9) { setErr('Add a phone number with at least 9 digits.'); return; }
+    if (!hq && !ren.trim()) { setErr('Add your REN number.'); return; }
+    if (!hq && !icOk(ic)) { setErr('Add your IC number: 12 digits, e.g. 900101-14-5678.'); return; }
+    if ((!hq || phone.trim()) && phone.replace(/\D/g, '').length < 9) { setErr('Add a phone number with at least 9 digits.'); return; }
     setBusy(true);
-    try { await saveProfile(user.email, { ren: ren.trim(), phone: phone.trim(), ...(pic ? { pic } : {}) }); onSaved(); }
+    try {
+      if (!hq && fmtIc(ic) !== icNow) await saveIc(user.email, ic);
+      await saveProfile(user.email, { ...(hq ? {} : { ren: ren.trim() }), phone: phone.trim(), ...(pic ? { pic } : {}) }); onSaved(); }
     catch (er) { setErr('Could not save: ' + er.message); setBusy(false); }
   };
 
@@ -38,9 +49,15 @@ export default function ProfileModal({ open, first, user, profile, onClose, onSa
     <Modal open={open} onClose={onClose} label="Profile">
       <h3>{first ? `Welcome, ${user.first}. One quick step` : 'Edit profile'}</h3>
       <p className="muted small" style={{ margin: 0 }}>
-        {first ? 'Add these so they show on your QHomeProp page, business card and co-broke listings.'
+        {hq ? 'Your photo and phone number, as other staff see them.'
+          : first ? 'Add these so they show on your QHomeProp page, business card and co-broke listings.'
           : 'These show on your QHomeProp page, business card and co-broke listings.'}
       </p>
+      <div className="pfwho" id="pfWho">
+        <b>{user.name}</b>
+        <span>{where}</span>
+        <span className="muted">{user.email}{hq ? '' : ' · name, office and team are changed by HQ'}</span>
+      </div>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
         <div className="pfpic">{pic ? <Photo id={pic} alt={user.name} /> : user.initials}</div>
         <div style={{ display: 'grid', gap: 4 }}>
@@ -53,10 +70,19 @@ export default function ProfileModal({ open, first, user, profile, onClose, onSa
           </span>
         </div>
       </div>
-      <label className="field" htmlFor="pfRen">REN number
-        <input id="pfRen" value={ren} onChange={(e) => setRen(e.target.value)} placeholder="e.g. REN 12345" autoComplete="off" />
-      </label>
-      <label className="field" htmlFor="pfPh">Phone (WhatsApp)
+      {!hq && (
+        <label className="field" htmlFor="pfRen">REN number
+          <input id="pfRen" value={ren} onChange={(e) => setRen(e.target.value)} placeholder="e.g. REN 12345" autoComplete="off" />
+        </label>
+      )}
+      {!hq && (
+        <label className="field" htmlFor="pfIc">IC number
+          <input id="pfIc" value={ic} onChange={(e) => setIc(e.target.value)} onBlur={() => setIc(fmtIc(ic))}
+            inputMode="numeric" maxLength={14} placeholder="e.g. 900101-14-5678" autoComplete="off" />
+          <span className="small muted" style={{ fontWeight: 400 }}>Private: only you and HQ can see it.</span>
+        </label>
+      )}
+      <label className="field" htmlFor="pfPh">Phone (WhatsApp){hq ? ' · optional' : ''}
         <input id="pfPh" value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="e.g. 012-345 6789" />
       </label>
       <p className="small" style={{ margin: 0, color: 'var(--bad)' }}>{err}</p>

@@ -6,7 +6,6 @@ import Icon from '@/components/Icon';
 import { useListings } from '@/lib/listings';
 import { useAcademy, academyPercent } from '@/lib/academy';
 import { useOrg } from '@/lib/org';
-import { useTeamRequests } from '@/lib/requests';
 import { fmtDate } from '@/lib/dates';
 import { byMust, covers, hasPoint, useChallenges, usePoints, useTeamVerifs } from '@/lib/challenges';
 import { attStats, atRisk, useEvents, useTeamAttendance } from '@/lib/attendance';
@@ -33,13 +32,12 @@ export default function LeaderDash({ user }) {
   const att = useTeamAttendance(user.team);
   const events = useEvents();
   const verifs = useTeamVerifs(user.team);
-  const reqs = useTeamRequests(user.team);
   const progress = useProgressOf(emails);
   const { lessons } = useAcademy();
   const org = useOrg();
 
   if (!user.team) return <div className="card"><h3>No team yet</h3><p className="muted">HQ hasn&apos;t put you in charge of a team. Ask HQ to set your team in Agents.</p></div>;
-  if (!users || loading || !leads || !points || !chs || !att || !events || !verifs || !reqs || !progress || !org) return <div className="card"><p className="muted" style={{ margin: 0 }}>Loading your dashboard…</p></div>;
+  if (!users || loading || !leads || !points || !chs || !att || !events || !verifs || !progress || !org) return <div className="card"><p className="muted" style={{ margin: 0 }}>Loading your dashboard…</p></div>;
 
   const sel = agent !== 'all' && team.some((m) => m.email === agent) ? agent : 'all';
   const one = sel !== 'all', sc = one ? team.filter((m) => m.email === sel) : team, inSc = new Set(sc.map((m) => m.email));
@@ -67,19 +65,17 @@ export default function LeaderDash({ user }) {
     return <ProgRow key={c.id} name={c.name} must={c.must} done={d} total={t} extra={`${el.length} agent${el.length === 1 ? '' : 's'} × ${(c.tasks || []).length} tasks · ends ${fmtDate(c.end)}`} />;
   });
   const top = act.map((m) => ({ key: m.email, name: m.name, sub: m.status === 'Onboarding' ? 'Onboarding' : m.role === 'leader' ? 'Team leader' : 'Agent', v: total(m.email, 'points') })).sort((x, y) => y.v - x.v || x.name.localeCompare(y.name));
-  const cards = reqs.filter((x) => x.kind === 'card' && x.status === 'pending').length, baju = reqs.filter((x) => x.kind === 'baju' && x.st === 0).length;
   const risk = atRisk(team, att, events, org.rules, (e) => academyPercent(lessons, progress[e] || {}));
   const brk = ['Inactive', 'Suspended', 'Invited'].map((s) => [ina.filter((m) => m.status === s).length, s.toLowerCase()]).filter((x) => x[0]).map((x) => x.join(' ')).join(' · ');
   const branch = (org.teams.find((t) => t.name === user.team) || {}).branch || user.branch;
 
   const notes = [];
   if (verifs.filter((v) => v.st === 'pending').length) notes.push({ t: `${verifs.filter((v) => v.st === 'pending').length} task(s) waiting for your verification`, href: '/team' });
-  if (cards + baju) notes.push({ t: `${cards + baju} business card or baju request${cards + baju > 1 ? 's' : ''} to approve`, href: '/requests' });
   if (risk.length) notes.push({ t: `${risk.length} agent${risk.length > 1 ? 's are' : ' is'} at risk this week`, href: '/team' });
 
   return (
     <>
-      <Header first={user.first} roleLbl={`Team leader · ${user.team}${branch ? ' · ' + branch + ' branch' : ''}`} notes={notes} period={period} setPeriod={setPeriod}
+      <Header first={user.first} roleLbl={`Team leader · ${user.team}${branch ? ' · ' + branch + ' office' : ''}`} notes={notes} period={period} setPeriod={setPeriod}
         filters={<Fsel id="fAgent" label="Agent" value={sel} opts={[['all', 'Entire team'], ...team.map((m) => [m.email, m.name])]} onChange={setAgent} />}
         note="The agent filter changes listings, leads, verifications, attendance and the charts. Member counts always show the whole team." />
       <div className="kpis" id="kpis">
@@ -102,8 +98,6 @@ export default function LeaderDash({ user }) {
       <div className="agrid" style={{ alignItems: 'stretch' }}>
         <div className="card" id="needs"><div className="hd"><h3>Needs your attention</h3><GoLink href="/team">Open my team</GoLink></div>
           <ul className="list-reset actlist">
-            <li><span className="ki" aria-hidden="true"><Icon name="idcard" /></span><span className="tname"><b>Business card approvals</b><div className="small muted">{cards ? cards + ' waiting' : 'Nothing waiting'}</div></span><GoLink cls="btn sm" href="/requests">Review</GoLink></li>
-            <li><span className="ki gold" aria-hidden="true"><Icon name="idcard" /></span><span className="tname"><b>Baju order approvals</b><div className="small muted">{baju ? baju + ' waiting' : 'Nothing waiting'}</div></span><GoLink cls="btn sm" href="/requests">Review</GoLink></li>
             <li><span className="ki bad" aria-hidden="true"><Icon name="userx" /></span><span className="tname"><b>At-risk agents</b><div className="small muted">{risk.length ? risk.map((x) => x.m.name).join(', ') : 'No one at risk this week'}</div></span><GoLink cls="btn sm" href="/team">Send reminders</GoLink></li>
           </ul>
         </div>

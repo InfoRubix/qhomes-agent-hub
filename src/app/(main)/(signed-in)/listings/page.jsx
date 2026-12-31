@@ -143,7 +143,7 @@ export default function ListingsPage() {
           </div>
           {tab === 'mine' && myPending.length > 0 && (
             <div className="card" id="pendBox" style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', borderColor: 'var(--warn)', padding: '12px 16px' }}>
-              <span style={{ flex: 1, minWidth: 200 }}><b>{myPending.length} listing{myPending.length > 1 ? 's' : ''} waiting for HQ approval</b><div className="small muted">{myPending.map((l) => l.title).join(' · ')}</div></span>
+              <span style={{ flex: 1, minWidth: 200 }}><b>{myPending.length} listing{myPending.length > 1 ? 's' : ''} not live yet</b><div className="small muted">{myPending.map((l) => l.title).join(' · ')}</div></span>
               {fStatus !== 'Pending approval'
                 ? <button type="button" className="btn sm" id="showPend" onClick={() => { setFStatus('Pending approval'); setShow(12); }}>Show only these</button>
                 : <button type="button" className="btn sm ghost" onClick={() => setFStatus('All')}>Show all my listings</button>}

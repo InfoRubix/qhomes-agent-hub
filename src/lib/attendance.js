@@ -36,7 +36,7 @@ export const shortDay = (d) => `${DOW[dowOf(d)]} ${+d.slice(8)} ${fmtDate(d).spl
 // Today's events: the Monday circle on a Monday, and Takwim programs dated today.
 export function todaysEvents(programs, user) {
   const t0 = today(), out = [];
-  if (dowOf(t0) === 1) out.push({ d: t0, t: MONDAY, k: 'Monday', v: 'Branch offices', time: '9:30 am' });
+  if (dowOf(t0) === 1) out.push({ d: t0, t: MONDAY, k: 'Monday', v: 'Each office', time: '9:30 am' });
   (programs || []).filter((p) => p.d === t0 && (!user || user.role === 'hq' || p.k !== 'Manager' || !p.team || p.team === user.team))
     .forEach((p) => out.push({ d: t0, t: p.t, k: p.k, v: p.v, vs: venuesOf(p), time: p.time || '', team: p.team || '', prog: p.id }));
   return out.map((e) => ({ ...e, eid: eidOf(e) }));
@@ -44,7 +44,7 @@ export function todaysEvents(programs, user) {
 // The next two weeks for an agent: next Monday circle, then Takwim programs. Open on the day.
 export function upcoming(programs, user, mine) {
   const t0 = today(), end = addDays(t0, 14);
-  const out = [{ d: nextDow(1), t: MONDAY, k: 'Monday', v: user.branch ? user.branch + ' office' : 'Branch office', time: '9:30 am' }];
+  const out = [{ d: nextDow(1), t: MONDAY, k: 'Monday', v: user.branch ? user.branch + ' office' : 'Your office', time: '9:30 am' }];
   (programs || []).filter((p) => p.d >= t0 && p.d <= end && (p.k !== 'Manager' || !p.team || p.team === user.team))
     .forEach((p) => out.push({ d: p.d, t: p.t, k: p.k, v: p.v, vs: venuesOf(p), time: p.time || '', team: p.team || '', prog: p.id }));
   out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));

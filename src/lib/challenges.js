@@ -25,13 +25,15 @@ export const ST_CHIP = { Live: 'good', Draft: 'info', Ended: 'navy' };
 
 export const keyOf = (c, ti, email) => `${c}__${ti}__${email}`;
 export const dayN = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5) + 1;
+// Shown to people as offices: 'All branches' → 'All offices', 'Bangi branch' → 'Bangi office' (the stored values stay).
+export const scopeLabel = (s) => (!s || s === 'All branches' ? 'All offices' : / branch$/.test(s) ? s.replace(/ branch$/, ' office') : s);
 export const scopesFor = (u) => ['All branches', u.branch ? u.branch + ' branch' : null, u.team || null].filter(Boolean);
 // Who a challenge is for: the scope (all / branch / team) and, if HQ picked agents, only those agents.
 export const targeted = (c) => Array.isArray(c.agents) && c.agents.length > 0;
 export const covers = (c, u) => scopesFor(u).includes(c.scope) && (!targeted(c) || c.agents.includes(u.email || u.id));
 // Who can take part, in words.
-export const whoText = (c) => (targeted(c) ? `${c.agents.length} picked agent${c.agents.length === 1 ? '' : 's'}` + (c.scope && c.scope !== 'All branches' ? ' · ' + c.scope : '')
-  : !c.scope || c.scope === 'All branches' ? 'All agents' : c.scope + ' only');
+export const whoText = (c) => (targeted(c) ? `${c.agents.length} picked agent${c.agents.length === 1 ? '' : 's'}` + (c.scope && c.scope !== 'All branches' ? ' · ' + scopeLabel(c.scope) : '')
+  : !c.scope || c.scope === 'All branches' ? 'All agents' : scopeLabel(c.scope) + ' only');
 export const MUST = { true: ['Mandatory', 'bad'], false: ['Optional', 'info'] };
 export const mustChip = (c) => MUST[!!c.must];
 // Mandatory first, then newest.
@@ -98,11 +100,28 @@ export function saveChallenge(me, c, data) {
   const id = c && c.id ? c.id : newId('c');
   const tasks = data.tasks.map((t) => { const o = { t: t.t, type: t.type, pts: Math.max(1, Math.round(+t.pts || 10)) }; if (t.type === 'auto') o.trig = t.trig || TRIGS[0]; return o; });
   const rec = { name: data.name, start: data.start, end: data.end, scope: data.scope, reward: data.reward || '', status: data.status, tasks,
-    agents: Array.isArray(data.agents) ? data.agents : [], must: !!data.must, poster: data.poster || '' };
+    agents: Array.isArray(data.agents) ? data.agents : [], must: !!data.must, poster: data.poster || '', posterSpec: data.posterSpec || null };
   if (!c || !c.id) Object.assign(rec, { by: me.email, at: Date.now() });
   return setDoc(doc(db, 'challenges', id), rec, { merge: true });
 }
 export const setChallengeStatus = (c, status) => updateDoc(doc(db, 'challenges', c.id), { status });
+
+/* ---------- winners ---------- */
+// On the challenge: winners [{ email, name, team, pts }] in place order (1st first), and
+// announce { at, upd, by, note, poster, posterSpec, key (what the poster shows, to know when to redraw it) }. Agents see it on their Challenges page.
+export const announceWinners = (c, winners, announce) => updateDoc(doc(db, 'challenges', c.id), { winners, announce });
+export const removeAnnouncement = (c) => updateDoc(doc(db, 'challenges', c.id), { winners: [], announce: null });
+// Everyone's points in one challenge, highest first: [{ email, name, team, pts }].
+export function standings(points, cid) {
+  const m = new Map();
+  (points || []).filter((p) => p.c === cid).forEach((p) => {
+    const r = m.get(p.a) || { email: p.a, name: p.aName || p.a, team: p.team || '', pts: 0 };
+    r.pts += +p.p || 0; m.set(p.a, r);
+  });
+  return [...m.values()].sort((a, b) => b.pts - a.pts || a.name.localeCompare(b.name));
+}
+// "Top 3 win…" → 3. Used to suggest how many winners.
+export const winnersFromReward = (reward) => { const m = /top\s*(\d{1,2})/i.exec(reward || ''); return m ? Math.max(1, Math.min(20, +m[1])) : 3; };
 
 /* ---------- points ---------- */
 const pointRec = (who, c, ti, src, ref) => ({

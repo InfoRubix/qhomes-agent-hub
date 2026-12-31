@@ -71,3 +71,8 @@
   .lclear{grid-column:1/-1;justify-self:start}
   #newListing{width:100%;justify-content:center}
 }
+/* Listing form: second step before a listing goes live */
+.lconfirm{display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;justify-content:space-between;background:var(--gold-soft);border:1px solid #f1d98c;border-radius:12px;padding:12px 14px}
+.lconfirm>div:first-child{flex:1 1 260px;min-width:0}
+.lconfirm b{color:var(--navy-deep)}
+.lconfirm .row{margin:0}

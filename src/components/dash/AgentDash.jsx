@@ -57,7 +57,7 @@ export default function AgentDash({ user }) {
   }
   const p = prevOf(r), per = perTxt(r);
   const mine = listings.filter((l) => l.agent === user.email);
-  const act = mine.filter((l) => l.status === 'Active'), pen = mine.filter((l) => l.status === 'Pending approval');
+  const act = mine.filter((l) => l.status === 'Active'), bs = mine.filter((l) => l.status === 'Booked' || l.status === 'Sold'), pen = mine.filter((l) => l.status === 'Pending approval'); // older listings only
   const L = mine.filter((l) => inR(l.date, r)), Lp = mine.filter((l) => inR(l.date, p));
   const ld = leads.filter((l) => inR(l.d, r)), ldp = leads.filter((l) => inR(l.d, p));
   const myPts = points.filter((x) => x.a === user.email);
@@ -81,7 +81,7 @@ export default function AgentDash({ user }) {
   const notes = [];
   waiting.forEach((x) => notes.push({ t: `${x.fromName} is now your co-agent on ${x.listing} (split ${100 - x.share} / ${x.share})`, href: '/listings' }));
   lives.filter((c) => c.must && (c.tasks || []).some((t, ti) => !hasPoint(points, c.id, ti, user.email))).forEach((c) => notes.push({ t: `Mandatory challenge: ${c.name}, ends ${fmtDate(c.end)}`, href: '/challenges' }));
-  if (pen.length) notes.push({ t: `${pen.length} of your listing${pen.length > 1 ? 's are' : ' is'} waiting for HQ approval`, href: '/listings' });
+  if (pen.length) notes.push({ t: `${pen.length} older listing${pen.length > 1 ? 's are' : ' is'} not live yet. Open ${pen.length > 1 ? 'them' : 'it'} and save to make ${pen.length > 1 ? 'them' : 'it'} live.`, href: '/listings' });
   subs.filter((s) => s.state === 'rejected').forEach((s) => notes.push({ t: `HQ rejected your proof for "${s.t}". Resubmit it.`, href: '/challenges' }));
   const openNow = up.find((e) => !e.done && e.open);
   if (openNow) notes.push({ t: `Check in for ${openNow.t}, ${openNow.dl}`, href: '/attendance' });
@@ -105,15 +105,15 @@ export default function AgentDash({ user }) {
           <GoLink cls="btn sm primary" href="/academy">{cur ? 'Continue: ' + cur.t : 'Open the Academy'}</GoLink>
         </div>
       )}
-      <Header first={user.first} roleLbl={['Agent', user.team, user.branch && user.branch + ' branch'].filter(Boolean).join(' · ')} notes={notes} period={period} setPeriod={setPeriod}
-        note="Your own figures. The ranking compares you with agents in your branch." />
+      <Header first={user.first} roleLbl={['Agent', user.team, user.branch && user.branch + ' office'].filter(Boolean).join(' · ')} notes={notes} period={period} setPeriod={setPeriod}
+        note="Your own figures. The ranking compares you with agents in your office." />
       <div className="kpis" id="kpis">
         <Kpi id="kList" href="/listings" icon="list" title="Total listings" value={L.length} sub={`Added ${per}`} delta={delta(L.length, Lp.length)} />
         <Kpi href="/listings" icon="checkc" tone="good" title="Active listings" now value={act.length} sub={`${act.filter((l) => l.cob).length} open for co-broke`} />
-        <Kpi href="/listings" icon="clock" tone="warn" title="Pending approvals" now value={pen.length} sub={pen.length ? 'Listings waiting for HQ' : 'Nothing waiting for HQ'} />
+        <Kpi href="/listings" icon="flag" tone="info" title="Booked & sold" now value={bs.length} sub={bs.length ? `${bs.filter((l) => l.status === 'Booked').length} booked · ${bs.filter((l) => l.status === 'Sold').length} sold` : 'None booked or sold yet'} />
         <Kpi id="kLeads" href="/qhomeprop" icon="chat" tone="info" title="Total leads" value={ld.length} sub={ld.length ? `${ld.filter((l) => l.s === 'WhatsApp').length} via WhatsApp` : `No leads ${per}`} delta={delta(ld.length, ldp.length)} />
         <Kpi id="kPts" href="/challenges" icon="star" tone="gold" title="Challenge points" value={pts} sub={`Earned ${per}`} delta={delta(pts, ptsp)} />
-        <Kpi id="kRank" href="/challenges" icon="trophy" tone="gold" title="Current ranking" now value={pos ? '#' + pos : '—'} sub={pos ? `of ${bd.length} in ${user.branch} branch · live challenge` : 'Not in a live challenge'} />
+        <Kpi id="kRank" href="/challenges" icon="trophy" tone="gold" title="Current ranking" now value={pos ? '#' + pos : '—'} sub={pos ? `of ${bd.length} in ${user.branch} office · live challenge` : 'Not in a live challenge'} />
         <Kpi id="kAtt" href="/attendance" icon="calcheck" tone="good" title="Attendance rate" value={pctTxt(at.rate)} sub={at.total ? `${at.P + at.L} of ${at.P + at.L + at.A} sessions attended${at.E ? ` · ${at.E} excused` : ''}` : `No sessions ${per}`} delta={at.rate == null ? null : delta(at.rate, atp.rate, true)} />
         <Kpi id="kAc" href="/academy" icon="grad" title="Academy progress" now value={tot ? academyPercent(lessons, progress) + '%' : '—'} sub={tot ? `${done} of ${tot} lessons done` : "HQ hasn't added lessons yet"} />
       </div>
@@ -139,7 +139,7 @@ export default function AgentDash({ user }) {
             {lives.length ? lives.map((c) => <ProgRow key={c.id} name={c.name} must={c.must} done={(c.tasks || []).filter((t, ti) => hasPoint(points, c.id, ti, user.email)).length} total={(c.tasks || []).length}
               extra={`${myPts.filter((x) => x.c === c.id).reduce((s, x) => s + (x.p || 0), 0)} points earned · ends ${fmtDate(c.end)}`} />) : <Empty msg="There is no live challenge for you right now." />}
           </Panel>
-          <Panel title="Personal ranking" sub={`Live challenge points · ${user.branch || 'no'} branch`} extra={<GoLink href="/challenges">Full leaderboard</GoLink>}>
+          <Panel title="Personal ranking" sub={`Live challenge points · ${user.branch ? user.branch + ' office' : 'no office'}`} extra={<GoLink href="/challenges">Full leaderboard</GoLink>}>
             <Board rows={bd.map((x) => ({ key: x.email, name: x.name, sub: x.team, v: x.pts }))} hi={user.email} n={5} unit="pts" tag="You" />
           </Panel>
           <div className="card"><div className="hd"><h3>Recent leads</h3><GoLink href="/qhomeprop">All my leads</GoLink></div>

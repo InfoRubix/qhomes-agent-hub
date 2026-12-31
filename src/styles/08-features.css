@@ -1,5 +1,19 @@
 /* additional features */
 .side{overflow-y:auto}
+/* Menu scrollbar: thin and navy, only visible while the mouse is over the menu, so the bar
+   does not split the menu from the page. Still scrolls with wheel / touch when hidden. */
+@media (min-width:761px){
+  .side{scrollbar-gutter:stable}
+  @supports not selector(::-webkit-scrollbar){
+    .side{scrollbar-width:thin;scrollbar-color:transparent transparent}
+    .side:hover{scrollbar-color:rgba(255,255,255,.22) transparent}
+  }
+  .side::-webkit-scrollbar{width:6px}
+  .side::-webkit-scrollbar-track{background:transparent}
+  .side::-webkit-scrollbar-thumb{background:transparent;border-radius:6px}
+  .side:hover::-webkit-scrollbar-thumb{background:rgba(255,255,255,.22)}
+  .side::-webkit-scrollbar-button{display:none;height:0}
+}
 .tk{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .tk:last-child{border-bottom:none}
 .tkd{width:48px;flex:none;text-align:center;background:#eef2fb;border-radius:9px;padding:5px 0;line-height:1.1}
@@ -74,3 +88,85 @@
 .shirtpick input{flex:none}
 .shthumb{flex:none;width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--bg,#f4f5f8);display:grid;place-items:center;font-size:22px}
 .shthumb img{width:100%;height:100%;object-fit:cover}
+/* Meeting rooms: day picker (week strip + date box) and a compact hour grid */
+.rmnav{display:grid;gap:12px}
+.rmnav-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.rmnav-day{display:grid;gap:2px}
+.rmnav-day b{font-family:var(--display);font-size:18px;color:var(--navy)}
+.rmnav-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rmnav-tools select,.rmdate input{border:1px solid var(--line);border-radius:9px;padding:7px 10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+.rmweek{display:flex;align-items:center;gap:6px}
+.rmarrow{width:34px;height:34px;padding:0;justify-content:center;font-size:20px;line-height:1;flex:none}
+.rmdays{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.rmd{display:grid;justify-items:center;gap:1px;padding:7px 2px 5px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;color:var(--ink);font:inherit}
+.rmd span{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.rmd b{font-size:17px;font-family:var(--display)}
+.rmd i{width:5px;height:5px;border-radius:50%;background:var(--gold)}
+.rmd i.no{background:transparent}
+.rmd:hover:not(:disabled){border-color:var(--navy)}
+.rmd.today b{color:var(--gold)}
+.rmd.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.rmd.on span{color:#c9d3ee}
+.rmd.on.today b{color:var(--gold)}
+.rmd:disabled{opacity:.35;cursor:not-allowed}
+.rg{grid-auto-rows:minmax(40px,auto);gap:4px}
+.rg-t{padding-top:6px}
+.slot{padding:6px 10px}
+.slot.free{border-color:#e1e6f1;display:flex;align-items:center}
+.slot.free span{opacity:.55;font-size:12px;font-weight:600}
+.slot.free:hover span{opacity:1}
+.slot.free.off{border-style:solid;border-color:#eef1f7;background:#fafbfd}
+.slot.free.past{background:repeating-linear-gradient(135deg,#f6f7fb 0 6px,#fff 6px 12px)}
+.rghours{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.linkbtn{all:unset;cursor:pointer}
+.linkbtn:hover b{text-decoration:underline}
+@media (max-width:560px){
+  .rmdays{gap:4px}
+  .rmd{padding:6px 0 4px}
+  .rmd b{font-size:15px}
+  .rmnav-tools{width:100%}
+  .rmnav-tools select{flex:1;min-width:0}
+}
+/* Meeting rooms overview: one card per room for the chosen day */
+.rmcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px}
+.rmcard{all:unset;box-sizing:border-box;display:grid;gap:8px;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;transition:border-color .2s ease,box-shadow .2s ease,transform .2s ease}
+.rmcard:hover{border-color:var(--navy);box-shadow:0 10px 24px rgba(7,28,74,.1);transform:translateY(-2px)}
+.rmcard:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.rmcard-hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.rmcard-hd>div{display:grid;gap:2px;min-width:0}
+.rmcard-hd b{font-size:15px;color:var(--ink)}
+.rmbar{position:relative;height:12px;border-radius:6px;background:#edf1f8;overflow:hidden;margin-top:4px}
+.rmbar i{position:absolute;top:0;bottom:0;background:var(--navy);border-radius:3px;min-width:3px}
+.rmbar i.mine{background:var(--gold)}
+.rmbar em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--bad)}
+.rmbar-l{display:flex;justify-content:space-between;font-size:11px;margin-top:-4px}
+.rmcard-ft{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.rmcount b{font-weight:600;color:var(--ink)}
+.rmcard-go{color:var(--navy);font-weight:600}
+.rmhead{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.rmhead>div{display:grid;gap:2px}
+.rmhead b{font-size:16px}
+@media (max-width:560px){.accform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.accform>.field:first-child{grid-column:1/-1}}
+/* Rooms page: My bookings beside the top card; long lists scroll inside the card */
+.rmtop{align-items:stretch}
+.rmmine{display:flex;flex-direction:column;min-height:0}
+.rmmine #myBookings{max-height:300px;overflow-y:auto}
+.rmcards{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+/* Rooms page: tell the day picker and the room cards apart at a glance.
+   Day picker = soft navy tint with white day chips; rooms = white cards with a gold edge and a door icon,
+   under their own heading. */
+.card.rmnav{background:linear-gradient(180deg,#e8eefa 0%,#f1f5fc 100%);border-color:#cdd8ef}
+.rmnav .rmd:not(.on){background:#fff;border-color:#d3dcef}
+.rmnav-tools select,.rmnav .rmdate input{background:#fff}
+.rmkick{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--navy)}
+.rmkick svg{width:14px;height:14px}
+.rmsec{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 2px 10px}
+.rmsec svg{width:18px;height:18px;color:var(--navy)}
+.rmsec b{font-family:var(--display);font-size:15px;color:var(--navy)}
+.rmcard{border-left:4px solid var(--gold)}
+.rmcard:hover{border-left-color:var(--gold)}
+.rmcard-hd{align-items:center}
+.rmcard-name{flex:1;display:grid;gap:2px;min-width:0}
+.rmicon{flex:none;width:34px;height:34px;border-radius:10px;background:var(--gold-soft);color:var(--navy);display:grid;place-items:center}
+.rmicon svg{width:18px;height:18px}
+#rmDetail{border-top:4px solid var(--gold)}

@@ -3,10 +3,11 @@
 // for co-broke and deals). A person changes their own, except the bio: a new bio waits in
 // `bioPending` until HQ approves it (firestore.rules).
 //   profiles/{gmail} { email, uid, name, slug, role, team, branch, ren, phone, pic, bio, bioPending?, bioAt? }
+//   profiles/{gmail}/private/info { ic, at }   IC number: only the person and HQ can read it (firestore.rules)
 //
 // <ProfileProvider> (inside the signed-in pages):
 //   - keeps name, role, team and branch in step with users/{gmail};
-//   - asks agents and leaders once for their REN and phone;
+//   - asks agents and leaders once for their REN, IC and phone;
 //   - keeps an agent's public QHomeProp page up to date with their active listings;
 //   - brings in new enquiries from the public page as leads.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -19,7 +20,15 @@ import { pullEnquiries } from './leads';
 import { useToast } from '@/components/Toast';
 import ProfileModal from '@/components/ProfileModal';
 
-const Ctx = createContext({ profile: null, openProfile: () => {} });
+const Ctx = createContext({ profile: null, ic: '', openProfile: () => {} });
+
+// Malaysian IC: 12 digits, shown as 900101-14-5678.
+export const icDigits = (s) => String(s || '').replace(/\D/g, '');
+export const fmtIc = (s) => { const d = icDigits(s); return d.length === 12 ? d.slice(0, 6) + '-' + d.slice(6, 8) + '-' + d.slice(8) : String(s || '').trim(); };
+export const icOk = (s) => icDigits(s).length === 12;
+const icDoc = (email) => doc(db, 'profiles', email, 'private', 'info');
+export const saveIc = (email, ic) => setDoc(icDoc(email), { ic: fmtIc(ic), at: Date.now() });
+export async function getIc(email) { const s = await getDoc(icDoc(email)); return s.exists() ? s.data().ic || '' : ''; }
 export const useProfile = () => useContext(Ctx);
 
 // Everyone's profile, live (for pick lists).
@@ -80,6 +89,9 @@ export function ProfileProvider({ children }) {
   const toast = useToast();
   const [profile, setProfile] = useState(null);
   const [modal, setModal] = useState(null); // null | 'first' | 'edit'
+  const [ic, setIc] = useState(null); // null while loading
+  useEffect(() => onSnapshot(icDoc(user.email), (s) => setIc(s.exists() ? s.data().ic || '' : ''),
+    (e) => { console.warn('IC not read', e.code || e.message); setIc(''); }), [user.email]);
   const asked = useRef(false);
 
   useEffect(() => onSnapshot(doc(db, 'profiles', user.email),
@@ -93,14 +105,14 @@ export function ProfileProvider({ children }) {
     if (Object.keys(want).some((k) => profile[k] !== want[k])) saveProfile(user.email, want).catch((e) => console.error(e));
   }, [profile, user]);
 
-  // Ask once per visit for the REN number and phone.
+  // Ask once per visit for the REN number, IC and phone.
   useEffect(() => {
-    if (!profile || asked.current || user.role === 'hq' || user.status === 'Suspended') return;
+    if (!profile || ic === null || asked.current || user.role === 'hq' || user.status === 'Suspended') return;
     asked.current = true;
     let skip = false;
     try { skip = sessionStorage.getItem('qh_pf_later') === '1'; } catch (_) { /* ignore */ }
-    if (!skip && (!profile.ren || !profile.phone)) setModal('first');
-  }, [profile, user.role, user.status]);
+    if (!skip && (!profile.ren || !profile.phone || !ic)) setModal('first');
+  }, [profile, ic, user.role, user.status]);
 
   usePagePublisher(user, profile);
 
@@ -121,12 +133,12 @@ export function ProfileProvider({ children }) {
     if (modal === 'first') { try { sessionStorage.setItem('qh_pf_later', '1'); } catch (_) { /* ignore */ } }
     setModal(null);
   }, [modal]);
-  const value = useMemo(() => ({ profile, openProfile }), [profile, openProfile]);
+  const value = useMemo(() => ({ profile, ic: ic || '', openProfile }), [profile, ic, openProfile]);
 
   return (
     <Ctx.Provider value={value}>
       {children}
-      <ProfileModal open={!!modal} first={modal === 'first'} user={user} profile={profile || {}} onClose={close}
+      <ProfileModal open={!!modal} first={modal === 'first'} user={user} profile={profile || {}} ic={ic || ''} onClose={close}
         onSaved={() => { setModal(null); toast('Profile saved.'); }} />
     </Ctx.Provider>
   );

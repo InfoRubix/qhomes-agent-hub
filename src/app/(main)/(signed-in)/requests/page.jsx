@@ -1,5 +1,5 @@
 'use client';
-// /requests: digital business card and baju orders. A team leader also approves their team's here.
+// /requests: digital business card and baju orders. Agents and team leaders send them straight to HQ.
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from 'react';
 import { useToast } from '@/components/Toast';
@@ -11,8 +11,8 @@ import Photo from '@/components/Photo';
 import { useOrg } from '@/lib/org';
 import { fmtDate } from '@/lib/dates';
 import {
-  BAJU_STEPS, CARD_BOXES, TPL, approveCard, bajuStep, byNewest, currentCard, orderBaju, sendCard, shirtLabel, shirtsOf,
-  useMyRequests, useTeamRequests, vcardOf,
+  BAJU_SHOWN, CARD_BOXES, TPL, byNewest, currentCard, orderBaju, sendCard, shirtLabel, shirtsOf,
+  useMyRequests, vcardOf,
 } from '@/lib/requests';
 
 const failMsg = (e) => (e.code === 'permission-denied' ? 'Not allowed. The newest firestore.rules must be published.' : e.message);
@@ -33,7 +33,7 @@ function CardPreview({ c, url, qr = true }) {
   );
 }
 
-const CST = { pending: ['Waiting for your manager', 'warn'], approved: ['Approved', 'good'] };
+const CST = { pending: ['Waiting for HQ', 'warn'], approved: ['Approved', 'good'] };
 
 function CardBox({ user, profile, cards, toast }) {
   const url = pageUrl(user.slug);
@@ -55,7 +55,7 @@ function CardBox({ user, profile, cards, toast }) {
     try {
       await sendCard(user, c, editing !== 'new' ? editing : null);
       setEditing(null); setC(null);
-      toast(editing === 'new' && live ? 'New card request sent to your manager. Your current card stays live until it is approved.' : 'Sent to your manager for approval.');
+      toast(editing === 'new' && live ? 'New card request sent to HQ. Your current card stays live until HQ approves the new one.' : 'Sent to HQ for approval.');
     } catch (e) { toast(failMsg(e)); }
   };
   const action = (k) => {
@@ -89,7 +89,7 @@ function CardBox({ user, profile, cards, toast }) {
         <div className="small muted">Preview. The printed card and the PDF look exactly like this.</div>
         <CardPreview c={c} url={url} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn primary" id="bcSend" onClick={send}>{editing === 'new' ? 'Submit to my manager' : 'Save changes'}</button>
+          <button type="button" className="btn primary" id="bcSend" onClick={send}>{editing === 'new' ? 'Send to HQ' : 'Save changes'}</button>
           {!first && <button type="button" className="btn" id="bcCancel" onClick={() => { setEditing(null); setC(null); }}>Cancel</button>}
         </div>
       </div>
@@ -111,7 +111,7 @@ function CardBox({ user, profile, cards, toast }) {
         {pend && (
           <div style={{ display: 'grid', gap: 8, borderTop: live ? '1px solid var(--line)' : 0, paddingTop: live ? 12 : 0 }} id="bcPend">
             {!live && <CardPreview c={pend} url={url} />}
-            <div><span className="chip warn">{live ? 'New request waiting for your manager' : 'Waiting for your manager'}</span> <span className="small muted">{pend.qty || 1} box{(pend.qty || 1) > 1 ? 'es' : ''} · {TPL[pend.tpl] || pend.tpl}</span></div>
+            <div><span className="chip warn">{live ? 'New request waiting for HQ' : 'Waiting for HQ'}</span> <span className="small muted">{pend.qty || 1} box{(pend.qty || 1) > 1 ? 'es' : ''} · {TPL[pend.tpl] || pend.tpl}</span></div>
             <div><button type="button" className="btn sm" id="bcEdit" onClick={() => start(pend.id)}>Edit details</button></div>
           </div>
         )}
@@ -120,7 +120,7 @@ function CardBox({ user, profile, cards, toast }) {
   }
   return (
     <div className="card">
-      <div className="hd"><h3>Digital business card</h3><span className="chip navy">Manager approves</span></div>
+      <div className="hd"><h3>Digital business card</h3><span className="chip navy">HQ approves</span></div>
       {body}
       {cards.length > 0 && (
         <details style={{ marginTop: 12 }} id="bcHist">
@@ -151,7 +151,7 @@ function BajuBox({ user, orders, shirts, toast }) {
     e.preventDefault();
     const n = name.trim().toUpperCase();
     if (!n) { toast('Add the name for the back.'); return; }
-    try { await orderBaju(user, { shirt, size: sz, qty: +qty, name: n }); toast('Order sent to your manager.'); } catch (er) { toast(failMsg(er)); }
+    try { await orderBaju(user, { shirt, size: sz, qty: +qty, name: n }); toast('Order sent to HQ.'); } catch (er) { toast(failMsg(er)); }
   };
   return (
     <div className="card">
@@ -173,7 +173,7 @@ function BajuBox({ user, orders, shirts, toast }) {
           <label className="field" htmlFor="bjQty">Quantity<select id="bjQty" value={qty} onChange={(e) => setQty(e.target.value)}>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label>
         </div>
         <label className="field" htmlFor="bjName">Name on the back<input id="bjName" maxLength={12} value={name} onChange={(e) => setName(e.target.value)} /></label>
-        <div><button className="btn primary" type="submit">Send order to my manager</button></div>
+        <div><button className="btn primary" type="submit">Send order to HQ</button></div>
       </form>
       <ul className="list-reset" style={{ marginTop: 8 }} id="bjList">
         {orders.map((b) => (
@@ -182,58 +182,11 @@ function BajuBox({ user, orders, shirts, toast }) {
               <b style={{ fontWeight: 600 }}>{shirtLabel(b)}</b>
               <span className="small muted">Size {b.size} · “{b.name}” · {b.qty} pc</span>
             </div>
-            <div className="steps">{BAJU_STEPS.map((s, i) => <div key={s} className={'step ' + (i <= b.st ? 'done' : '')}>{s}</div>)}</div>
+            <div className="steps">{BAJU_SHOWN.map(([n, s]) => <div key={s} className={'step ' + (n <= Math.max(2, b.st) ? 'done' : '')}>{s}</div>)}</div>
           </li>
         ))}
         {!orders.length && <li className="small muted" style={{ paddingTop: 10 }}>No orders yet.</li>}
       </ul>
-    </div>
-  );
-}
-
-// Team leader: cards and baju from their team waiting for them.
-function TeamBox({ user, toast }) {
-  const list = useTeamRequests(user.team);
-  if (!list) return null;
-  const cards = list.filter((r) => r.kind === 'card' && r.status === 'pending');
-  const baju = list.filter((r) => r.kind === 'baju' && r.st < 2);
-  const toMedia = baju.filter((b) => b.st === 1);
-  const run = async (fn, msg) => { try { await fn(); toast(msg); } catch (e) { toast(failMsg(e)); } };
-  return (
-    <div className="card" id="teamReq">
-      <div className="hd"><h3>Waiting for you · {user.team}</h3><span className={'chip num ' + (cards.length + baju.filter((b) => b.st === 0).length ? 'warn' : 'good')}>{cards.length + baju.filter((b) => b.st === 0).length}</span></div>
-      <ul className="list-reset">
-        {cards.map((r) => (
-          <li className="task" key={r.id}>
-            <span className="tname"><b style={{ fontWeight: 600 }}>{r.whoName}</b><div className="small muted">Business card · {TPL[r.tpl] || r.tpl} · {r.qty || 1} box{(r.qty || 1) > 1 ? 'es' : ''} · {r.ren || 'no REN'} · {r.phone}{list.some((x) => x.kind === 'card' && x.who === r.who && x.status === 'approved') ? ' · has an approved card already' : ''}</div></span>
-            <button type="button" className="btn sm primary" data-cardok={r.id} onClick={() => run(() => approveCard(r), 'Approved. ' + String(r.whoName).split(' ')[0] + "'s digital card is live.")}>Approve card</button>
-          </li>
-        ))}
-        {baju.map((b) => (
-          <li className="task" key={b.id}>
-            <span className="tname"><b style={{ fontWeight: 600 }}>{b.whoName}</b><div className="small muted">{shirtLabel(b)} · size {b.size} · “{b.name}” · {b.qty} pc</div></span>
-            {b.st === 0 ? <button type="button" className="btn sm primary" data-bajuok={b.id} onClick={() => run(() => bajuStep(b, 1), 'Baju order approved.')}>Approve</button>
-              : <span className="chip info">Approved</span>}
-          </li>
-        ))}
-        {!cards.length && !baju.length && <li className="small muted">Nothing waiting. Cards and baju orders from your team show here.</li>}
-      </ul>
-      <details style={{ marginTop: 12 }} id="teamCardHist">
-        <summary className="small" style={{ cursor: 'pointer' }}>Card history · {user.team} ({list.filter((r) => r.kind === 'card').length})</summary>
-        <ul className="list-reset small" style={{ marginTop: 6 }}>
-          {list.filter((r) => r.kind === 'card').sort(byNewest).map((r) => (
-            <li key={r.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, padding: '6px 0', borderBottom: '1px dashed var(--line)' }}>
-              <span>{r.whoName} · {r.at ? fmtDate(new Date(r.at).toISOString().slice(0, 10)) : ''} · {r.qty || 1} box{(r.qty || 1) > 1 ? 'es' : ''}</span>
-              <span className={'chip ' + (r.status === 'approved' ? 'good' : 'warn')}>{r.status === 'approved' ? 'Approved' : 'Waiting'}</span>
-            </li>
-          ))}
-        </ul>
-      </details>
-      {toMedia.length > 0 && (
-        <div className="row" style={{ justifyContent: 'flex-start' }}>
-          <button type="button" className="btn gold" id="toMedia" onClick={() => run(() => Promise.all(toMedia.map((b) => bajuStep(b, 2))), 'Sent to Media. HQ sees it under Baju orders.')}>Send {toMedia.length} approved baju to Media</button>
-        </div>
-      )}
     </div>
   );
 }
@@ -248,7 +201,6 @@ export default function RequestsPage() {
   const cards = mine.filter((r) => r.kind === 'card');
   const orders = mine.filter((r) => r.kind === 'baju').sort((a, b) => b.at - a.at);
   return (<>
-    {user.role === 'leader' && user.team && <TeamBox user={user} toast={toast} />}
     <div className="split">
       <CardBox user={user} profile={profile} cards={cards} toast={toast} />
       <BajuBox user={user} orders={orders} shirts={shirtsOf(org)} toast={toast} />

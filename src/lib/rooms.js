@@ -11,7 +11,8 @@ import { db } from './firebase';
 
 export const HOURS = Array.from({ length: 24 }, (_, i) => i);
 export const MAX_LEN = 8;
-export const BOOK_DAYS = 7; // how many days ahead can be booked (today included)
+export const BOOK_DAYS = 90; // how many days ahead can be booked (today included)
+export const DAY_FROM = 7, DAY_TO = 22; // hours shown by default (7am to 10pm); the rest behind "Show all 24 hours"
 export const hourLabel = (h0) => { const h = ((h0 % 24) + 24) % 24; return `${h % 12 === 0 ? 12 : h % 12}:00 ${h >= 12 ? 'pm' : 'am'}${h0 >= 24 ? ' (next day)' : ''}`; };
 export const canBook = (user) => user.role === 'hq' || user.role === 'leader';
 export const placesOf = (rooms) => [...new Set((rooms || []).map((r) => r.place || '').filter(Boolean))].sort();
@@ -37,6 +38,8 @@ export function useBookings(from) {
 
 export const addRoom = (n, cap, place) => setDoc(doc(db, 'rooms', newId('r')), { n, cap, place: place || '' });
 export const setRoomPlace = (r, place) => updateDoc(doc(db, 'rooms', r.id), { place: place || '' });
+// Bookings keep the room id, so a new name or place shows on them straight away.
+export const updateRoom = (r, { n, cap, place }) => updateDoc(doc(db, 'rooms', r.id), { n, cap, place: place || '' });
 export const removeRoom = (r) => deleteDoc(doc(db, 'rooms', r.id));
 
 // Hours since a fixed day, so bookings on different days (and past midnight) can be compared.

@@ -32,8 +32,6 @@
   .task{flex-wrap:wrap}
   .task .tname{flex:1 1 55%}
   .appr .tname{flex-basis:100%;order:2}
-  .ctask{display:grid;grid-template-columns:24px minmax(0,1fr) auto;grid-template-areas:"tick name pts" "tick meta meta";column-gap:12px;row-gap:6px;align-items:start}
-  .ctask .tick{grid-area:tick}.ctask .tname{grid-area:name}.ctask .pts{grid-area:pts}.ctask .meta{grid-area:meta}
   .appr .chip{order:1}
   .appr .btn{order:3}
   .modal .grid.g2{grid-template-columns:minmax(0,1fr)}

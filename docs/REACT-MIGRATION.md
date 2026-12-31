@@ -45,7 +45,8 @@ team is X's team.
 |---|---|---|---|
 | `users/{gmail}` | person: name, role, team, branch, status, joined, suspension | self, leaders, HQ | HQ only |
 | `profiles/{gmail}` | person: REN, phone, photo, bio (a new bio waits in `bioPending` for HQ), page slug, uid | registered | self (not the live bio), HQ |
-| `org/settings` | branches, teams, attendance rules, firm details, shirt options, listing grades | registered | HQ |
+| `profiles/{gmail}/private/info` | IC number `{ ic: '900101-14-5678', at }` (agents and leaders; asked with REN and phone) | self, HQ | self (only `ic`/`at`, 12-digit format), HQ |
+| `org/settings` | branches, teams, attendance rules, firm details, shirt options, listing grades, HQ poster designs (`posterTpls`: id, n, bg photo, ink) | registered | HQ |
 | `subjects/{id}`, `lessons/{id}` | academy subject / lesson | registered | HQ |
 | `progress/{gmail}` | lesson progress and quizzes passed | self, their leader, HQ | self, HQ |
 | `listings/{id}` | listing (`agent` = gmail). New ones wait for HQ; the agent can only move an approved one between Active / Booked / Sold | registered | agent, HQ |
@@ -53,17 +54,17 @@ team is X's team.
 | `leads/{id}` | lead (agent = gmail) | agent, their leader, HQ | agent |
 | `cobroke/{id}` | co-broke between two agents (`open_{listing}` = accepted open co-broke; older ids = old requests) | open ones: registered; old ones: the two agents, HQ | any other agent accepts an open, Active listing at the set split (first wins); listing agent or HQ removes it |
 | `deals/{id}` | closed deal | agent, co-broke partner, agent's leader, HQ | agent, HQ |
-| `challenges/{id}` | challenge and its tasks | registered | HQ |
+| `challenges/{id}` | challenge and its tasks; `poster` (photo id) and `posterSpec` (template + poster text, so HQ can edit a template poster again) | registered | HQ |
 | `submissions/{id}` | photo/link proof for a task | agent, their leader, HQ | agent creates; HQ/leader decides |
 | `verifications/{id}` | "ask leader to verify" request | agent, their leader, HQ | agent creates; leader decides |
 | `points/{id}` | points earned | registered | leader/HQ, or a valid QR check-in |
 | `events/{id}` | Monday / QHomes / Manager / Friday event | registered | HQ (Friday: that team's leader) |
 | `attendance/{event}__{gmail}` | one person at one event | registered | HQ/leader; agent only with a valid QR code |
 | `venueCodes/{event}` | the secret behind the rotating QR | HQ/leader | HQ/leader |
-| (approvals) | not a collection: HQ Approvals lists listings with status "Pending approval" and profiles with a `bioPending` | | |
+| (approvals) | not a collection: HQ Approvals lists profiles with a `bioPending`, and any older listings still "Pending approval". Since 31 Dec 2026 new listings are "Active" at once (no HQ approval); saving an older waiting or declined listing makes it Active | | |
 | `programs/{id}` | Takwim entry | registered | HQ |
 | `rooms/{id}`, `bookings/{id}` | meeting room (with its place) / booking | registered | rooms: HQ; bookings: team leaders and HQ create, owner or HQ changes |
-| `requests/{id}` | business card request (one per request) or baju order | owner, their leader, HQ | owner creates (and edits a waiting card); leader/HQ update |
+| `requests/{id}` | business card request (one per request) or baju order | owner, their leader, HQ | owner creates (and edits a waiting card); a baju order starts at st 2 (sent to HQ); only HQ updates |
 | `public/{slug}` (+ `enq`) | public QHomeProp page (no Gmail, no owner details); `_firm` = company details | anyone; `enq`: that agent, HQ | that agent (uid in the page), HQ; anyone may send an `enq` |
 | `photos/{id}`, `files/{id}` | pictures and proof files | photos: anyone; files: registered | photos: uploader (`u` = uid) or HQ deletes |
 | `awards/{year}` | the year's award tables (from a CSV or from the deals) | registered | HQ |
@@ -90,7 +91,7 @@ team is X's team.
 
 - Done: Takwim (`programs`), meeting rooms (`rooms`, `bookings`), business card and baju (`requests`),
   HQ Agents (`users`), Branches & teams (`org/settings`), HQ Baju orders. Each has rules in firestore.rules.
-- Leaders now have a Card & baju menu item, where they approve their team's cards and baju.
+- Leaders have a Card & baju menu item for their own card and baju. Since Dec 2026 orders from agents and leaders go straight to HQ: no team-leader approval step.
 - Bookings are no longer released automatically after 15 minutes (that needs a server); people check in or cancel.
 - The one-time copy also brings over programs, rooms, upcoming bookings, cards, baju orders and branches/teams.
 - (Done since then, see below.)
@@ -155,3 +156,18 @@ The QR screen writes the current code to `venueCodes/{event}`, which agents **ca
 When an agent scans, the app writes `attendance/{event}__{me}` with the scanned code, and the
 rule only allows it if the code matches `venueCodes/{event}`. So a check-in can't be faked
 from home, and no paid Cloud Functions are needed.
+
+## Challenge page and posters (Dec 2026)
+
+- New, Edit and Run again open their own page, `/admin/challenges/edit` (`?id=` or `?again=`), instead of a pop-up.
+  Leaving the page keeps a new or draft challenge as a draft; a live challenge asks before leaving unsaved changes.
+- Posters: pick a ready template (`src/lib/poster.js`: Navy & gold, Gold spotlight, Clean white, Bold split) or one of
+  HQ's own designs, edit the text (left empty, it follows the challenge), portrait 1080 × 1350. The poster is drawn in the
+  browser and saved as a normal photo. Uploading a finished poster still works. HQ and agents can download it.
+- No firestore.rules change was needed (HQ already writes `challenges` and `org/settings`; photos as before).
+- Poster kinds: Launch and Last-chance reminder on the challenge page; Winners on the winners page. Every template works
+  for every kind, and any poster can have a picture (`posterSpec.pic`, a photo id).
+- Winners: `/admin/challenges/winners?id=` (HQ). The top agents by points are suggested; HQ sets how many (1–20), reorders
+  or swaps them, writes a message and makes a winner poster. Saved on the challenge as `winners` [{ email, name, team, pts }]
+  and `announce` { at, upd, by, note, poster, posterSpec, key }. Agents see "Winners announced" cards (last 60 days) on
+  their Challenges page. No firestore.rules change (HQ writes challenges; everyone invited reads them).

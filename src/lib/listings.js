@@ -6,8 +6,9 @@
 //                                 cat: 'Buy' | 'Sell' | 'Project' | 'Other' (older listings have none: counted as Sell),
 //                                 grade: one of org/settings.grades (HQ sets the options; '' = not graded) }
 //   listings/{id}/private/owner { name, phone }  the property owner. Only the listing agent and HQ can read it.
-// Status: 'Pending approval' → HQ approves ('Active') or declines ('Rejected').
-//         Active ↔ Booked ↔ Sold are set by the agent. A declined listing is fixed and sent again.
+// Status: a new listing is 'Active' at once (no HQ approval, the client's choice, 2026-12-31).
+//         Active ↔ Booked ↔ Sold are set by the agent. Older listings may still be 'Pending approval' or
+//         'Rejected': HQ can still approve / decline those, and saving one makes it Active.
 import { useEffect, useMemo, useState } from 'react';
 import {
   collection, deleteDoc, doc, getDoc, onSnapshot, query, serverTimestamp, updateDoc, where, writeBatch,
@@ -68,12 +69,12 @@ export async function getOwnerContact(id) {
 
 export const newListingId = () => 'l' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-// A new listing goes to HQ for approval.
+// A new listing is live straight away (no HQ approval).
 export async function createListing(user, data, contact) {
   const id = newListingId();
   const b = writeBatch(db);
   b.set(doc(db, 'listings', id), {
-    ...data, agent: user.email, agentName: user.name, status: 'Pending approval', date: today(),
+    ...data, agent: user.email, agentName: user.name, status: 'Active', okAt: serverTimestamp(), date: today(),
     hue: Math.floor(Math.random() * 360), at: Date.now(),
   });
   b.set(doc(db, 'listings', id, 'private', 'owner'), contact);
@@ -81,10 +82,10 @@ export async function createListing(user, data, contact) {
   return id;
 }
 
-// Saves changes. `status` is the new status (a declined listing goes back to 'Pending approval').
+// Saves changes. `status` is the new status (an older waiting or declined listing becomes 'Active').
 export async function updateListing(l, data, contact, status) {
   const b = writeBatch(db);
-  b.update(doc(db, 'listings', l.id), { ...data, status, why: status === 'Pending approval' ? '' : (l.why || ''), at: Date.now() });
+  b.update(doc(db, 'listings', l.id), { ...data, status, why: l.status === 'Rejected' || l.status === 'Pending approval' ? '' : (l.why || ''), at: Date.now() });
   b.set(doc(db, 'listings', l.id, 'private', 'owner'), contact);
   await b.commit();
 }

@@ -47,7 +47,7 @@ export default function HQDash() {
   if (sc.agent !== 'all') { const a = people.find((x) => x.email === sc.agent); if (!a || (sc.branch !== 'all' && a.branch !== sc.branch) || (sc.team !== 'all' && a.team !== sc.team)) sc.agent = 'all'; }
   const all = people.filter((a) => (sc.branch === 'all' || a.branch === sc.branch) && (sc.team === 'all' || a.team === sc.team) && (sc.agent === 'all' || a.email === sc.agent));
   const names = new Set(all.map((a) => a.email));
-  const lbl = sc.agent !== 'all' ? (all[0] || {}).name : sc.team !== 'all' ? sc.team : sc.branch !== 'all' ? sc.branch + ' branch' : 'Whole company';
+  const lbl = sc.agent !== 'all' ? (all[0] || {}).name : sc.team !== 'all' ? sc.team : sc.branch !== 'all' ? sc.branch + ' office' : 'Whole company';
   const p = prevOf(r), per = perTxt(r);
   const act = all.filter(isActive), leaders = all.filter((a) => a.role === 'leader'), joined = all.filter((a) => inR(a.joined, r));
   const ld = leads.filter((l) => names.has(l.agent) && inR(l.d, r)), ldp = leads.filter((l) => names.has(l.agent) && inR(l.d, p));
@@ -89,7 +89,7 @@ export default function HQDash() {
   const tmOpts = [['all', 'All teams'], ...org.teams.filter((t) => sc.branch === 'all' || t.branch === sc.branch).map((t) => [t.name, t.name])];
   const agOpts = [['all', 'All agents'], ...people.filter((a) => (sc.branch === 'all' || a.branch === sc.branch) && (sc.team === 'all' || a.team === sc.team)).sort((x, y) => String(x.name).localeCompare(String(y.name))).map((a) => [a.email, a.name])];
   const filters = <>
-    <Fsel id="fBranch" label="Branch" value={sc.branch} opts={[['all', 'All branches'], ...org.branches.map((x) => [x, x])]} onChange={(v) => setF({ ...f, branch: v })} />
+    <Fsel id="fBranch" label="Office" value={sc.branch} opts={[['all', 'All offices'], ...org.branches.map((x) => [x, x])]} onChange={(v) => setF({ ...f, branch: v })} />
     <Fsel id="fTeam" label="Team" value={sc.team} opts={tmOpts} onChange={(v) => setF({ ...f, team: v })} />
     <Fsel id="fAgent" label="Agent" value={sc.agent} opts={agOpts} onChange={(v) => setF({ ...f, agent: v })} />
   </>;
@@ -97,7 +97,7 @@ export default function HQDash() {
   return (
     <>
       <Header first="HQ team" roleLbl={'HQ admin · ' + lbl} notes={notes} period={period} setPeriod={setPeriod} filters={filters}
-        note="Branch, team and agent filters change every card and chart. Team comparison charts show all teams in the selected branch." />
+        note="Office, team and agent filters change every card and chart. Team comparison charts show all teams in the selected office." />
       {remOpen.length > 0 && (
         <div className="card" id="hqRemind" style={{ display: 'flex', gap: 12, alignItems: 'center', borderColor: 'var(--warn)', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, minWidth: 220 }}><b>Reminders</b><div className="small">{[remIn && `${remIn} inactive for ${INACTIVE_DAYS}+ days (ask their team leader why)`, remAc && `${remAc} not watching the Academy for ${ACADEMY_DAYS}+ days`].filter(Boolean).join(' · ')}</div></span>

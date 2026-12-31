@@ -5,6 +5,7 @@ import Modal from '@/components/Modal';
 import { useToast } from '@/components/Toast';
 import { useAuth } from '@/lib/auth';
 import { fmtDate } from '@/lib/dates';
+import { fmtIc, getIc, icOk, saveIc } from '@/lib/profile';
 import { ROLES, reactivatePerson, removePerson, roleLabel, savePerson, suspendPerson, useOrg, useUsers } from '@/lib/org';
 
 const failMsg = (e) => (e.code === 'permission-denied' ? 'Not allowed. Only HQ can do this, and the newest firestore.rules must be published.' : e.code || e.message);
@@ -17,6 +18,13 @@ function PersonModal({ person, users, org, me, onClose, toast }) {
   const [f, setF] = useState({ email: u.email, name: u.name || '', role: u.role || 'agent', branch: u.branch || (org.teams.find((t) => t.name === u.team) || {}).branch || org.branches[0] || '', team: u.team || '' });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
+  // IC number (private: profiles/{gmail}/private/info). Agents and leaders add it in their own profile; HQ can fix it here.
+  const [ic, setIc] = useState('');
+  const [ic0, setIc0] = useState('');
+  useEffect(() => {
+    if (isNew) return;
+    getIc(u.email).then((v) => { setIc(v); setIc0(v); }).catch(() => {});
+  }, [isNew, u.email]);
   const teams = org.teams.filter((t) => !f.branch || t.branch === f.branch);
   const team = teams.some((t) => t.name === f.team) ? f.team : (teams[0] || {}).name || '';
   const hq = f.role === 'hq';
@@ -25,11 +33,13 @@ function PersonModal({ person, users, org, me, onClose, toast }) {
     const email = f.email.trim().toLowerCase(), name = f.name.trim().replace(/\s+/g, ' ');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setErr('Enter a valid Gmail address.'); return; }
     if (!name) { setErr('Enter their full name.'); return; }
-    if (!hq && !team) { setErr('Pick a team. Add one in Branches & teams if the branch has none.'); return; }
+    if (!hq && !team) { setErr('Pick a team. Add one in Offices & teams if the office has none.'); return; }
     if ((isNew || email !== u.email) && users.some((x) => x.email === email)) { setErr('This Gmail already has access.'); return; }
     if (users.some((x) => x.email !== u.email && String(x.name).toLowerCase() === name.toLowerCase())) { setErr('Someone already has this name. Add a middle name or initial so the two can be told apart.'); return; }
+    if (!hq && ic.trim() && !icOk(ic)) { setErr('The IC number needs 12 digits, e.g. 900101-14-5678.'); return; }
     setBusy(true);
     try {
+      if (!hq && ic.trim() && fmtIc(ic) !== ic0) await saveIc(email, ic);
       await savePerson(me, isNew ? null : u, { email, name, role: f.role, branch: f.branch, team });
       toast(isNew ? `${name} can now sign in as ${roleLabel(f.role)}.` : email !== u.email ? `${name} now signs in with ${email}.` : `${name} updated.`);
       onClose();
@@ -48,15 +58,22 @@ function PersonModal({ person, users, org, me, onClose, toast }) {
       </label>
       {!hq && (
         <div className="grid g2">
-          <label className="field" htmlFor="pB">Branch
+          <label className="field" htmlFor="pB">Office
             <select id="pB" value={f.branch} onChange={(e) => setF({ ...f, branch: e.target.value, team: '' })}>{org.branches.map((b) => <option key={b}>{b}</option>)}</select>
           </label>
           <label className="field" htmlFor="pT">Team
             <select id="pT" value={team} onChange={(e) => setF({ ...f, team: e.target.value })}>
-              {teams.length ? teams.map((t) => <option key={t.name}>{t.name}</option>) : <option value="">No team in this branch yet</option>}
+              {teams.length ? teams.map((t) => <option key={t.name}>{t.name}</option>) : <option value="">No team in this office yet</option>}
             </select>
           </label>
         </div>
+      )}
+      {!hq && (
+        <label className="field" htmlFor="pIc">IC number
+          <input id="pIc" value={ic} onChange={(e) => setIc(e.target.value)} onBlur={() => setIc(fmtIc(ic))}
+            inputMode="numeric" maxLength={14} placeholder={isNew ? 'Optional. They can add it in their profile' : ic0 ? '' : 'Not added yet'} autoComplete="off" />
+          <span className="small muted" style={{ fontWeight: 400 }}>Private: only the person and HQ can see it.</span>
+        </label>
       )}
       <p className="small" style={{ color: 'var(--bad)', margin: 0 }} role="alert">{err}</p>
       <div className="row"><button type="button" className="btn" data-close>Cancel</button><button type="button" className="btn primary" id="pSave" disabled={busy} onClick={save}>{isNew ? 'Add person' : 'Save changes'}</button></div>
@@ -85,7 +102,7 @@ export default function AgentsPage() {
   if (fStatus !== 'all') rows = rows.filter((u) => statusOf(u) === fStatus);
   if (fRole !== 'all') rows = rows.filter((u) => u.role === fRole);
   const addPerson = () => {
-    if (!org.teams.length) { toast('Add a branch and a team first, in Branches & teams.'); }
+    if (!org.teams.length) { toast('Add an office and a team first, in Offices & teams.'); }
     setEdit('new');
   };
   const run = async (fn, msg) => { try { await fn(); toast(msg); } catch (e) { toast('Could not save: ' + failMsg(e)); } };
@@ -112,7 +129,7 @@ export default function AgentsPage() {
               <td><b>{u.name}</b></td>
               <td className="small">{u.email}</td>
               <td><span className={'chip ' + (u.role === 'hq' ? 'navy' : u.role === 'leader' ? 'info' : 'good')}>{roleLabel(u.role)}</span></td>
-              <td className="small">{u.role === 'hq' ? <span className="muted">All branches</span> : u.team ? u.team + (u.branch ? ' · ' + u.branch : '') : <span className="chip warn">No team yet</span>}</td>
+              <td className="small">{u.role === 'hq' ? <span className="muted">All offices</span> : u.team ? u.team + (u.branch ? ' · ' + u.branch : '') : <span className="chip warn">No team yet</span>}</td>
               <td><span className={'chip ' + (STATUS_CHIP[st] || 'navy')}>{st}</span>{st === 'Suspended' && u.susp && u.susp.why ? <div className="small muted">{u.susp.why}</div> : null}</td>
               <td className="small num" style={{ whiteSpace: 'nowrap' }}>{u.joined ? fmtDate(u.joined) : ''}</td>
               <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>

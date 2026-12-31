@@ -96,7 +96,7 @@ export default function TakwimPage() {
     </div>
     <div className="card" style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center', padding: '14px 18px' }}>
       <b>Every week</b>
-      <span><span className="chip info">Monday</span> Full Time Circle · 9:30 am · branch office</span>
+      <span><span className="chip info">Monday</span> Full Time Circle · 9:30 am · your office</span>
       <span><span className="chip warn">Friday</span> Part Time Gathering · 8:30 pm · run by each manager</span>
     </div>
     <div className="grid g3">

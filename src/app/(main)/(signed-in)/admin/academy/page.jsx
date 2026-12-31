@@ -11,7 +11,6 @@ import Modal from '@/components/Modal';
 import {
   deleteLesson, lessonLength, lessonsIn, setLessonLength, sourceOf, subjectLength, swapLessons, useAcademy,
 } from '@/lib/academy';
-import { copyAcademyFromLegacy } from '@/lib/migrate-academy';
 import { ytDuration } from '@/lib/youtube';
 
 const sourceChip = (s) => !s ? <span className="chip grey">No video yet</span>
@@ -48,8 +47,7 @@ export default function AdminAcademyPage() {
   const toast = useToast();
   const { loading, error, subjects, lessons } = useAcademy();
   const [openSub, setOpenSub] = useState(null);
-  const [modal, setModal] = useState(null); // { kind: 'subject'|'lesson'|'import'|'delete'|'copy', ... }
-  const [busy, setBusy] = useState(false);
+  const [modal, setModal] = useState(null); // { kind: 'subject'|'lesson'|'import'|'delete', ... }
   const tried = useRef(new Set());
 
   // Measure the length of YouTube lessons that don't have one yet, one at a time.
@@ -77,16 +75,6 @@ export default function AdminAcademyPage() {
     if (!a || !b) return;
     try { await swapLessons(a, b); } catch (e) { toast('Could not move: ' + e.message); }
   };
-  const copyOld = async () => {
-    setBusy(true);
-    try {
-      const r = await copyAcademyFromLegacy();
-      toast(r.lessons ? `Copied ${r.subjects} subject${r.subjects === 1 ? '' : 's'}, ${r.lessons} lessons and the progress of ${r.people} people.` : 'The old version has no lessons to copy.');
-      if (r.skipped.length) setModal({ kind: 'skipped', names: r.skipped });
-      else close();
-    } catch (e) { toast('Could not copy: ' + e.message); close(); }
-    setBusy(false);
-  };
 
   return (
     <>
@@ -104,12 +92,6 @@ export default function AdminAcademyPage() {
             ? `${subjects.length} subject${subjects.length === 1 ? '' : 's'}, ${lessons.length} lesson${lessons.length === 1 ? '' : 's'}.`
             : 'Start with Import YouTube playlist, or + New subject.'}
         </p>
-        {!subjects.length ? (
-          <p className="small" style={{ margin: '10px 0 0' }}>
-            Already set up lessons in the old version?{' '}
-            <button type="button" className="btn sm" onClick={() => setModal({ kind: 'copy' })}>Copy the Academy from the old version</button>
-          </p>
-        ) : null}
       </div>
 
       {subjects.length ? (
@@ -188,27 +170,6 @@ export default function AdminAcademyPage() {
                 close();
               }}>Delete lesson</button>
             </div>
-          </>
-        ) : null}
-      </Modal>
-      <Modal open={!!modal && (modal.kind === 'copy' || modal.kind === 'skipped')} onClose={close} label="Copy the Academy">
-        {modal && modal.kind === 'copy' ? (
-          <>
-            <h3>Copy the Academy from the old version?</h3>
-            <p style={{ margin: '6px 0 0' }}>This copies every subject and lesson, and each agent&apos;s progress, from the old version into the new one.</p>
-            <p className="small muted" style={{ margin: '8px 0 0' }}>The old version is not changed. Running it again copies the same things again; nothing is doubled.</p>
-            <div className="row">
-              <button type="button" className="btn" data-close>Cancel</button>
-              <button type="button" className="btn primary" disabled={busy} onClick={copyOld}>{busy ? 'Copying…' : 'Copy now'}</button>
-            </div>
-          </>
-        ) : modal && modal.kind === 'skipped' ? (
-          <>
-            <h3>Some progress wasn&apos;t copied</h3>
-            <p style={{ margin: '6px 0 0' }}>These names in the old version don&apos;t match anyone invited under Agents, so their progress was left out:</p>
-            <ul className="small">{modal.names.map((n) => <li key={n}>{n}</li>)}</ul>
-            <p className="small muted" style={{ margin: 0 }}>Invite them (or fix the name to match), then copy again.</p>
-            <div className="row"><button type="button" className="btn primary" data-close>OK</button></div>
           </>
         ) : null}
       </Modal>

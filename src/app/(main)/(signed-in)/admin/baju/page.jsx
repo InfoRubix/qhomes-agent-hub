@@ -1,7 +1,7 @@
 'use client';
-// /admin/baju: HQ (Media team) sees baju orders the team leaders sent, and moves them to
+// /admin/baju: HQ (Media team) gets baju orders straight from agents and team leaders, and moves them to
 // Printing and Ready to collect. Agents see the status on their Card & baju page.
-// HQ also sets the shirt options agents choose from, and sees every business card request.
+// HQ also sets the shirt options agents choose from, and approves business card requests.
 import { useState } from 'react';
 import Modal from '@/components/Modal';
 import Photo from '@/components/Photo';
@@ -11,7 +11,7 @@ import { fmtDate, today } from '@/lib/dates';
 import { useOrg } from '@/lib/org';
 import { removePhoto, savePoster } from '@/lib/photos';
 import { downloadBlob } from '@/lib/qr';
-import { BAJU_STEPS, SIZES, TPL, bajuStep, saveShirts, shirtLabel, useAllCards, useMediaBaju } from '@/lib/requests';
+import { BAJU_STEPS, SIZES, TPL, approveCard, bajuStep, saveShirts, shirtLabel, useAllCards, useMediaBaju } from '@/lib/requests';
 
 const failMsg = (e) => (e.code === 'permission-denied' ? 'Not allowed. The newest firestore.rules must be published.' : e.message);
 
@@ -94,22 +94,25 @@ function ShirtOptions({ org, me, toast }) {
   );
 }
 
-function CardHistory() {
+function CardHistory({ toast }) {
   const cards = useAllCards();
   if (!cards) return null;
+  const waiting = cards.filter((r) => r.status !== 'approved').length;
+  const ok = async (r) => { try { await approveCard(r); toast('Approved. ' + String(r.whoName).split(' ')[0] + "'s digital card is live."); } catch (e) { toast(e.message); } };
   return (
     <div className="card" id="cardHist">
-      <div className="hd"><h3>Business card requests</h3><span className="chip navy num">{cards.length}</span></div>
+      <div className="hd"><h3>Business card requests</h3><span className={'chip num ' + (waiting ? 'warn' : 'navy')}>{waiting ? waiting + ' waiting' : cards.length}</span></div>
       {cards.length ? (
         <div className="tablewrap"><table>
-          <thead><tr><th>Agent</th><th>Requested</th><th>Template</th><th className="num">Boxes</th><th>Status</th></tr></thead>
+          <thead><tr><th>Agent</th><th>Requested</th><th>Template</th><th className="num">Boxes</th><th>Status</th><th className="act"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>{cards.map((r) => (
             <tr key={r.id} data-cardrow={r.id}>
               <td><b>{r.whoName}</b><div className="small muted">{r.team || 'No team'}</div></td>
               <td className="small">{r.at ? fmtDate(new Date(r.at).toISOString().slice(0, 10)) : ''}</td>
               <td className="small">{TPL[r.tpl] || r.tpl}</td>
               <td className="num">{r.qty || 1}</td>
-              <td><span className={'chip ' + (r.status === 'approved' ? 'good' : 'warn')}>{r.status === 'approved' ? 'Approved' : 'Waiting for leader'}</span></td>
+              <td><span className={'chip ' + (r.status === 'approved' ? 'good' : 'warn')}>{r.status === 'approved' ? 'Approved' : 'Waiting for HQ'}</span><div className="small muted">{r.ren || 'no REN'} · {r.phone}</div></td>
+              <td className="act">{r.status !== 'approved' && <button type="button" className="btn sm primary" data-cardok={r.id} onClick={() => ok(r)}>Approve card</button>}</td>
             </tr>
           ))}</tbody>
         </table></div>
@@ -126,7 +129,7 @@ export default function BajuOrdersPage() {
   if (!list) return <div className="muted" style={{ padding: 24 }}>Loading…</div>;
   const rows = [...list].sort((a, b) => a.st - b.st || b.at - a.at);
   const todo = rows.filter((b) => b.st < 4);
-  const fresh = rows.filter((b) => b.st === 2).length;
+  const fresh = rows.filter((b) => b.st <= 2).length;
   const csv = () => {
     const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
     const lines = [['Agent', 'Team', 'Shirt', 'Size', 'Quantity', 'Name on back', 'Price (RM)', 'Status'], ...todo.map((b) => [b.whoName, b.team, shirtLabel(b), b.size, b.qty, b.name, b.price || 0, BAJU_STEPS[b.st]])];
@@ -134,7 +137,7 @@ export default function BajuOrdersPage() {
     toast('Order list downloaded. Open it in Excel.');
   };
   const next = async (b) => {
-    const st = Math.min(4, b.st + 1);
+    const st = Math.min(4, Math.max(2, b.st) + 1);
     try { await bajuStep(b, st); toast(String(b.whoName).split(' ')[0] + "'s baju: " + BAJU_STEPS[st] + '.'); } catch (e) { toast(e.message); }
   };
   return (<>
@@ -146,7 +149,7 @@ export default function BajuOrdersPage() {
           {todo.length > 0 && <button type="button" className="btn sm" id="bjCsv" onClick={csv}>Download list for the printer (CSV)</button>}
         </div>
       </div>
-      <p className="small muted" style={{ marginTop: 0 }}>Orders appear here after the team leader approves them and sends them to Media. Update the status as the shirts are printed; agents see it on their Card &amp; baju page.</p>
+      <p className="small muted" style={{ marginTop: 0 }}>Orders from agents and team leaders arrive here straight away. Update the status as the shirts are printed; agents see it on their Card &amp; baju page.</p>
       {rows.length ? (
         <div className="tablewrap"><table>
           <thead><tr><th>Agent</th><th>Shirt</th><th>Size</th><th className="num">Qty</th><th>Name on back</th><th>Status</th><th className="act"><span className="sr-only">Actions</span></th></tr></thead>
@@ -155,12 +158,12 @@ export default function BajuOrdersPage() {
               <td><b>{b.whoName}</b><div className="small muted">{b.team}</div></td>
               <td className="small">{shirtLabel(b)}</td><td>{b.size}</td><td className="num">{b.qty}</td><td>{b.name}</td>
               <td><span className={'chip ' + (b.st === 4 ? 'good' : b.st === 3 ? 'info' : 'warn')}>{BAJU_STEPS[b.st]}</span></td>
-              <td className="act">{b.st < 4 && <button type="button" className="btn sm primary" data-bjst={b.id} onClick={() => next(b)}>{b.st === 2 ? 'Mark printing' : 'Mark ready to collect'}</button>}</td>
+              <td className="act">{b.st < 4 && <button type="button" className="btn sm primary" data-bjst={b.id} onClick={() => next(b)}>{b.st <= 2 ? 'Mark printing' : 'Mark ready to collect'}</button>}</td>
             </tr>
           ))}</tbody>
         </table></div>
       ) : <p className="muted" style={{ margin: 0 }}>No baju orders yet.</p>}
     </div>
-    <CardHistory />
+    <CardHistory toast={toast} />
   </>);
 }

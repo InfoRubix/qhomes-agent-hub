@@ -146,3 +146,21 @@ td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
 tr:last-child td{border-bottom:none}
 .tablewrap{overflow-x:auto}
 
+/* Sidebar name card: tap to edit your profile */
+.mebtn{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer;border-radius:8px;padding:2px;margin:-2px}
+.mebtn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.mebtn b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.mebtn em{display:block;font-style:normal;font-size:11px;font-weight:600;color:var(--gold);margin-top:2px;opacity:.85}
+.mebtn:hover em{opacity:1;text-decoration:underline}
+.mebtn .avatar{overflow:hidden}
+.mebtn .avatar img{width:100%;height:100%;object-fit:cover}
+.me:has(.mebtn:hover){background:rgba(255,255,255,.1)}
+.pfwho{display:grid;gap:2px;padding:10px 12px;border-radius:10px;background:var(--bg,#f4f6fb);font-size:13px;overflow-wrap:anywhere}
+.pfwho b{font-size:15px}
+.kbtn{width:32px;height:32px;padding:0;justify-content:center;display:inline-flex;align-items:center}
+.kbtn svg{width:18px;height:18px}
+.kpop .khint{display:block;font-size:11px;font-weight:500;color:var(--muted);margin-top:2px}
+.kpop{min-width:190px}
+li.task:has(.kpop:not([hidden])){position:relative;z-index:5}
+.kmenu[data-more] .kpop{right:0;left:auto}
+.kpop.kfixed{position:fixed;left:auto;top:auto;z-index:45}

@@ -43,6 +43,7 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
   const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [delArm, setDelArm] = useState(false);
+  const [confirm, setConfirm] = useState(false); // second step before a listing goes live
 
   useEffect(() => {
     if (!open) return;
@@ -53,7 +54,7 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
     setOwner({ name: '', phone: '' });
     if (ed) getOwnerContact(listing.id).then(setOwner).catch(() => {});
     setStatus(l.status || '');
-    setAgree(false); setErr(''); setPhMsg({ t: '', bad: false }); setBusy(false); setDelArm(false); setUploading(false);
+    setAgree(false); setErr(''); setPhMsg({ t: '', bad: false }); setBusy(false); setDelArm(false); setUploading(false); setConfirm(false);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (k) => (val) => setF((o) => ({ ...o, [k]: val }));
@@ -91,6 +92,8 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
     if (miss.length) { setErr('Please add the ' + miss.join(', ') + '.'); return; }
     if (op.replace(/\D/g, '').length < 9) { setErr('Owner phone looks too short.'); return; }
     if (!ed && !agree) { setErr('Tick the box to confirm the owner agreed.'); return; }
+    // New listings (and older ones not live yet) go live at once, so ask once more first.
+    if ((!ed || listing.status === 'Rejected' || listing.status === 'Pending approval') && !confirm) { setErr(''); setConfirm(true); return; }
     const d = {
       title: t, area, type: f.type, rent: !!f.rent, price: p, beds: noRooms ? 0 : digits(f.beds), baths: noRooms ? 0 : digits(f.baths),
       sqft: sq, land: digits(f.land), tenure: f.tenure, furn: f.furn, mfee: digits(f.mfee), cpark: digits(f.cpark),
@@ -100,14 +103,15 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
     const contact = { name: on, phone: op };
     setBusy(true); setErr('');
     try {
-      if (!ed) { await createListing(user, d, contact); onDone('Listing sent to HQ for approval.'); return; }
-      const next = listing.status === 'Rejected' ? 'Pending approval' : live ? status : listing.status;
+      if (!ed) { await createListing(user, d, contact); onDone('Listing added. It is live now.'); return; }
+      const waiting = listing.status === 'Rejected' || listing.status === 'Pending approval'; // older listings: saving makes them live
+      const next = waiting ? 'Active' : live ? status : listing.status;
       await updateListing(listing, d, contact, next);
-      if (listing.status === 'Rejected') onDone('Listing sent to HQ again.');
+      if (waiting) onDone('Listing saved. It is live now.');
       else if (listing.status !== 'Sold' && next === 'Sold') onDone('Listing marked Sold. Now record the deal.', { sold: { ...listing, ...d, status: next } });
       else onDone('Listing updated.');
     } catch (er) {
-      setErr(er.code === 'permission-denied' ? 'Not allowed. HQ needs to publish the new firestore.rules.' : 'Could not save: ' + er.message);
+      setConfirm(false); setErr(er.code === 'permission-denied' ? 'Not allowed. HQ needs to publish the new firestore.rules.' : 'Could not save: ' + er.message);
       setBusy(false);
     }
   };
@@ -214,18 +218,27 @@ export default function ListingModal({ open, listing, user, grades = [], onClose
       </div>
       <p className="small" id="nErr" style={{ margin: 0, color: 'var(--bad)' }}>{err}</p>
       <p className="small muted" style={{ margin: 0 }}>
-        {!ed ? 'HQ checks the listing before other agents can see it.'
-          : listing.status === 'Rejected' ? 'Saving sends the listing to HQ again.'
-          : listing.status === 'Pending approval' ? 'HQ has not approved this listing yet. Your changes go into the same request.'
+        {!ed ? 'Your listing goes live as soon as you submit it.'
+          : listing.status === 'Rejected' || listing.status === 'Pending approval' ? 'Submitting makes this listing live.'
           : 'Changes show straight away.'}
       </p>
+      {confirm ? (
+        <div className="lconfirm" id="lConfirm" role="alertdialog" aria-labelledby="lConfirmT">
+          <div><b id="lConfirmT">Submit this listing now?</b><div className="small muted">{f.title.trim()}{f.area.trim() ? ', ' + f.area.trim() : ''}. Other agents and your QHomeProp page will show it straight away.</div></div>
+          <div className="row">
+            <button type="button" className="btn" id="lBack" disabled={busy} onClick={() => setConfirm(false)}>Go back and check</button>
+            <button type="button" className="btn primary" id="lYes" disabled={busy} onClick={save}>{busy ? 'Submitting…' : 'Yes, submit'}</button>
+          </div>
+        </div>
+      ) : (
       <div className="row">
         {ed && <button type="button" className="btn danger" id="delLst" style={{ marginRight: 'auto' }} disabled={busy} onClick={remove}>{delArm ? 'Press again to remove' : 'Remove listing'}</button>}
         <button type="button" className="btn" data-close>Cancel</button>
         <button type="button" className="btn primary" id="saveL" disabled={busy || uploading} onClick={save}>
-          {!ed || listing.status === 'Rejected' ? 'Submit for approval' : 'Save changes'}
+          {!ed || listing.status === 'Rejected' || listing.status === 'Pending approval' ? 'Submit' : 'Save changes'}
         </button>
       </div>
+      )}
     </Modal>
   );
 }

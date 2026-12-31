@@ -60,21 +60,32 @@ service cloud.firestore {
                         && request.resource.data.get('uid', request.auth.uid) == request.auth.uid)
                       || (isHQ() && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['uid'])));
       allow delete: if isHQ();
+
+      // profiles/{gmail}/private/info { ic }: the IC number. Only the person and HQ can read it
+      // (profiles themselves are readable by all staff). The person saves only their IC, digits and dashes.
+      match /private/{doc} {
+        allow read: if registered() && (myEmail() == email || isHQ());
+        allow write: if isHQ()
+                     || (registered() && myEmail() == email && doc == 'info'
+                         && request.resource.data.keys().hasOnly(['ic', 'at'])
+                         && request.resource.data.ic is string
+                         && request.resource.data.ic.matches('^[0-9]{6}-[0-9]{2}-[0-9]{4}$'));
+      }
     }
 
     // listings/{id}: everyone invited can see listings. An agent adds their own (it waits for HQ),
     // edits their own, and may only move it Active / Booked / Sold after HQ approved it, or send a
     // declined one back for approval. Only HQ approves or declines.
     function listingStatusOk(before, after) {
-      return (before == 'Pending approval' && after == 'Pending approval')
-          || (before == 'Rejected' && after == 'Pending approval')
+      // New listings are Active at once (no HQ approval). Older waiting / declined ones become Active when saved.
+      return (before in ['Pending approval', 'Rejected'] && after in ['Pending approval', 'Active'])
           || (before in ['Active', 'Booked', 'Sold'] && after in ['Active', 'Booked', 'Sold']);
     }
     function listingPath(id) { return /databases/$(database)/documents/listings/$(id); }
     match /listings/{id} {
       allow read: if registered();
       allow create: if isHQ() || (registered() && request.resource.data.agent == myEmail()
-                    && request.resource.data.status == 'Pending approval');
+                    && request.resource.data.status == 'Active');
       allow update: if isHQ()
                     || (registered() && resource.data.agent == myEmail()
                         && request.resource.data.agent == myEmail()
@@ -169,10 +180,10 @@ service cloud.firestore {
     }
 
     // requests/{id}: business card and baju orders, one record per request (older cards use the id
-    // card-{gmail}). The person, their team leader and HQ see them. The person sends (a card waits as
-    // 'pending' and may be changed only while it waits; baju starts at step 0);
-    // their leader approves the card and moves baju to 'Manager approved' / 'Sent to Media';
-    // HQ (Media) moves baju on to Printing and Ready to collect.
+    // card-{gmail}). The person, their team leader and HQ see them. The person sends straight to HQ:
+    // a card waits as 'pending' (and may be changed only while it waits) until HQ approves it;
+    // baju starts at step 2 (Sent to HQ) and HQ (Media) moves it on to Printing and Ready to collect.
+    // Team leaders no longer approve (since 31 Dec 2026).
     function myTeam() { return get(myProfile()).data.get('team', ''); }
     function leadsTeam(team) { return registered() && myRole() == 'leader' && team != '' && team == myTeam(); }
     function reqOnly(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
@@ -182,18 +193,14 @@ service cloud.firestore {
                     && request.resource.data.team == myTeam()
                     && ((request.resource.data.kind == 'card' && request.resource.data.status == 'pending'
                           && request.resource.data.get('qty', 1) is int && request.resource.data.get('qty', 1) >= 1 && request.resource.data.get('qty', 1) <= 5)
-                      || (request.resource.data.kind == 'baju' && request.resource.data.st == 0
+                      || (request.resource.data.kind == 'baju' && request.resource.data.st == 2
                           && request.resource.data.qty is int && request.resource.data.qty >= 1 && request.resource.data.qty <= 5)));
       allow update: if isHQ()
                     // the person changes their own card while it still waits (an approved card stays as it was)
                     || (registered() && resource.data.kind == 'card' && resource.data.who == myEmail() && resource.data.status == 'pending'
                         && request.resource.data.who == myEmail() && request.resource.data.team == myTeam()
                         && request.resource.data.kind == 'card' && request.resource.data.status == 'pending'
-                        && request.resource.data.get('qty', 1) is int && request.resource.data.get('qty', 1) >= 1 && request.resource.data.get('qty', 1) <= 5)
-                    || (leadsTeam(resource.data.team)
-                        && resource.data.kind == 'card' && request.resource.data.status == 'approved' && reqOnly(['status']))
-                    || (leadsTeam(resource.data.team) && resource.data.kind == 'baju' && reqOnly(['st'])
-                        && request.resource.data.st == resource.data.st + 1 && request.resource.data.st <= 2);
+                        && request.resource.data.get('qty', 1) is int && request.resource.data.get('qty', 1) >= 1 && request.resource.data.get('qty', 1) <= 5);
       allow delete: if isHQ();
     }
 

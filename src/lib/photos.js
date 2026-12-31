@@ -32,6 +32,11 @@ export async function savePhoto(file, byName, max = 1280) {
   let full = await shrinkImg(file, max, 0.72);
   if (full.length > 800000) full = await shrinkImg(file, 1000, 0.6);
   const thumb = await shrinkImg(file, 480, 0.68);
+  return savePhotoData(full, thumb, byName);
+}
+
+// Saves a picture that is already a JPEG data: URL (e.g. a poster drawn from a template). Returns the photo id.
+export async function savePhotoData(full, thumb, byName) {
   const id = 'ph' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   const meta = { by: byName || '', at: Date.now(), u: auth.currentUser ? auth.currentUser.uid : '' };
   try {
@@ -61,6 +66,15 @@ export async function removePhoto(id) {
   delete cache[id]; delete cache[id + '-t'];
 }
 
+// The data: URL of a photo (or null if missing), outside React.
+export function getPhoto(id) {
+  if (!id) return Promise.resolve(null);
+  if (id in cache) return Promise.resolve(cache[id]);
+  return (waiting[id] ||= getDoc(doc(db, 'photos', id))
+    .then((s) => { const d = s.exists() ? s.data().d : null; cache[id] = d; return d; })
+    .catch(() => { delete waiting[id]; return null; }));
+}
+
 // The data: URL of a photo, or null while loading / if missing.
 export function usePhoto(id) {
   const [src, setSrc] = useState(id && cache[id] ? cache[id] : null);
@@ -68,10 +82,7 @@ export function usePhoto(id) {
     if (!id) { setSrc(null); return undefined; }
     if (id in cache) { setSrc(cache[id]); return undefined; }
     let live = true;
-    (waiting[id] ||= getDoc(doc(db, 'photos', id))
-      .then((s) => { const d = s.exists() ? s.data().d : null; cache[id] = d; return d; })
-      .catch(() => { delete waiting[id]; return null; }))
-      .then((d) => { if (live) setSrc(d); });
+    getPhoto(id).then((d) => { if (live) setSrc(d); });
     return () => { live = false; };
   }, [id]);
   return src;
